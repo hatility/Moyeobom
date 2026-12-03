@@ -1,10 +1,10 @@
-# 모여봄 v0.1.0: .env 를 채우고(없으면 .env.example 을 .env 로 복사) → docker compose up -d --build → http://localhost:8084
+# 모여봄 v0.1.1: .env 를 채우고(없으면 .env.example 을 .env 로 복사) → docker compose up -d --build → http://localhost:8084
 # 휴대폰 · 태블릿: /m   운영실: 운영 책임자로 로그인 → 나 → 운영실   (회원 · 글은 볼륨 moyeobom_moyeobom-data 에 — down -v 는 모두 지워요)
 name: moyeobom
 services:
   web:
     build: ./app
-    image: moyeobom:0.1.0
+    image: moyeobom:0.1.1
     ports:
       - "${PORT:-8084}:8080"
     env_file:

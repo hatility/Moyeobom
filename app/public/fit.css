@@ -82,7 +82,7 @@ input[type=checkbox],input[type=radio]{min-width:24px;min-height:24px}
   /* 태블릿 푸터: 링크를 세로로 쌓지 않고 가운데 두 줄(문서 · 도움)로 모아요. 탭 줄 자리는 .pad 가 이미 비워 둬요 */
   .phone .sfoot{padding:16px 0 8px;text-align:center}
   .phone .sfh{justify-content:center;margin-bottom:4px}
-  .phone .sfh .sfc{margin-left:0}
+  .phone .sfh .sfclub{margin-left:0}
   .phone .sfn{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
   .phone .sfn a{flex:none;padding:0 10px;overflow:visible}
   .phone .sfn2{margin-top:0;padding-top:0;border-top:0}

@@ -16,14 +16,14 @@
 ![Docker](https://img.shields.io/badge/docker-compose-E2487B)
 ![Node](https://img.shields.io/badge/node-24-3FAF6E)
 ![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-4F86F0)
-![Version](https://img.shields.io/badge/version-0.1.0-F6C344)
+![Version](https://img.shields.io/badge/version-0.1.1-F6C344)
 
 <img src="docs/screenshots/home-pc.png" width="820" alt="모여봄 첫 화면 (PC)" />
 
 </div>
 
 > [!NOTE]
-> **지금은 0.1.0 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
+> **지금은 0.1.1 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
 
 ## 이렇게 써요
 

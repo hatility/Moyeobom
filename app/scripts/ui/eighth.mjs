@@ -118,7 +118,7 @@ try {
   await pc.waitForSelector('.fin.subj')
   await snap(pc, '완주 카드 · 과목 색 (PC)')
   await visit(pc, `#/meet/${meet}`, '.mtodo')
-  must((await count(pc, '.mtodo .who')) === 1 && (await count(pc, '.mtodo [data-act="mtMine"]')) === 1, '모임 할 일에 맡은 사람 · 내가 할게요가 없어요')
+  must((await count(pc, '.mtodo .mtwho')) === 1 && (await count(pc, '.mtodo [data-act="mtMine"]')) === 1, '모임 할 일에 맡은 사람 · 내가 할게요가 없어요')
   await snap(pc, '모임 할 일 · 맡은 사람 (PC)')
   await visit(pc, `#/post/${q1}`, '.cm')
   await pc.fill('[data-bind="form.comment"]', '이 문제 진짜 존나 어렵네')

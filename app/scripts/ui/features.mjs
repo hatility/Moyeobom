@@ -110,6 +110,13 @@ try {
   await mp.waitForSelector('a.feedq')
   step('첫 화면에서 바로 답하면 답 모아 보기로 바뀌어요')
 
+  // ── 한 장씩 넘겨 보기: 글쓴이 줄에 모임 할 일 '맡은 사람' 이름표 꼴(.who · more2.css)이 겹쳐 붙던 것 (12-03) — 클래스 이름 대신 카드의 마지막 줄을 재요 ──
+  await visit(mp, '#/swipe', '.swcard')
+  const sw = await mp.$eval('.swcard > div:last-of-type', (el) => { const cs = getComputedStyle(el); return [cs.backgroundColor, cs.marginLeft, cs.whiteSpace] })
+  must(sw[0] === 'rgba(0, 0, 0, 0)' && sw[1] === '0px' && sw[2] !== 'nowrap', `한 장씩 넘겨 보기 글쓴이 줄에 다른 이름표 꼴이 붙었어요 (${sw.join(' · ')})`)
+  await shot(mp, `${N()} 한 장씩 넘겨 보기 (PC)`)
+  step('한 장씩 넘겨 보기: 글쓴이 줄은 카드 바탕 그대로')
+
   // ── #주제 구독 · 글 저장 ──
   await visit(mp, `#/feed/${encodeURIComponent('#음악')}`, '.bhead')
   must(await mp.$('.bhead [data-act="subToggle"][aria-pressed="true"]'), '구독한 주제에 구독 중 표시가 없어요')

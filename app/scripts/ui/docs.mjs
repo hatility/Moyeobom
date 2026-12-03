@@ -14,7 +14,7 @@ const PORT = 19000 + Math.floor(Math.random() * 900)
 const BASE = `http://127.0.0.1:${PORT}`
 const DATA = mkdtempSync(join(tmpdir(), 'moyeobom-docs-'))
 const OWNER_PW = 'owner-pass-docs-1'
-const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.mjs'], { cwd: TEST, env: { ...process.env, STAFF_2FA: 'off', LISTEN_PORT: String(PORT), DATA_DIR: DATA, SIGNUP_OPEN: '1', OWNER_LOGIN: 'owner', OWNER_PASSWORD: OWNER_PW, IP_KEY: 'docs-check-key' }, stdio: ['ignore', 'pipe', 'pipe'] })
+const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.mjs'], { cwd: TEST, env: { ...process.env, STAFF_2FA: 'off', LISTEN_PORT: String(PORT), DATA_DIR: DATA, SIGNUP_OPEN: '1', OWNER_LOGIN: 'owner', OWNER_PASSWORD: OWNER_PW, IP_KEY: 'docs-check-key', CLUB_NAME: 'Team hatility' }, stdio: ['ignore', 'pipe', 'pipe'] })
 let log = ''
 srv.stdout.on('data', (d) => (log += d))
 srv.stderr.on('data', (d) => (log += d))
@@ -108,6 +108,10 @@ try {
   await visit(hp, '#/feed', '.rcol .sfoot')
   const pv = await hp.$eval('.rcol .sfoot a.pv', (a) => [a.textContent, getComputedStyle(a).fontWeight])
   if (pv[0] !== '개인정보 처리방침' || Number(pv[1]) < 600) errs.push(`처리방침 링크가 구별되지 않아요 ${pv}`)
+  // 운영하는 곳 이름(CLUB_NAME): 폴더 색 동그라미(.sfc)와 클래스가 겹쳐 28px 동그라미에 갇혀 한두 글자씩 꺾였어요 (12-03) — 클래스 이름 대신 머리줄 마지막 칸을 재요
+  const clubOf = (el) => { const r = el.getBoundingClientRect(); return [el.textContent, Math.round(r.width), Math.round(r.height)] }
+  const club = await hp.$eval('.rcol .sfh > span:last-child', clubOf)
+  if (club[0] !== 'Team hatility 동아리 운영' || club[1] < 100 || club[2] > 24) errs.push(`PC 오른쪽 칸: 운영하는 곳 이름이 한 줄로 안 보여요 (${club})`)
   await hp.evaluate(() => document.querySelector('.rcol .sfoot').scrollIntoView())
   await hp.waitForTimeout(200)
   await shot(hp, 'PC 오른쪽 칸 아래 문서 링크')
@@ -115,6 +119,8 @@ try {
   for (const [hash, name, wait] of [['#/feed', '휴대폰 첫 화면 맨 아래', '.nst'], ['#/me', '휴대폰 나 맨 아래', '.mtop'], ['#/settings', '휴대폰 설정 맨 아래', '[data-act="theme"]']]) {
     await visit(pp, hash, wait)
     if (!(await pp.$('.sfoot a.pv'))) errs.push(`${name}: 문서 링크가 없어요`)
+    const pclub = await pp.$eval('.sfoot .sfh > span:last-child', clubOf)
+    if (pclub[0] !== 'Team hatility 동아리 운영' || pclub[1] < 100 || pclub[2] > 24) errs.push(`${name}: 운영하는 곳 이름이 한 줄로 안 보여요 (${pclub})`)
     await pp.evaluate(() => { const m = document.querySelector('#main'); m.scrollTop = m.scrollHeight })
     await pp.waitForTimeout(250)
     await shot(pp, name)

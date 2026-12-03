@@ -1303,7 +1303,7 @@ p,li{text-wrap:pretty}
 .sfh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .sfh b{font-size:var(--f3);color:var(--ink);letter-spacing:-.2px}
 .sfh .tn{font-size:var(--f1)}
-.sfh .sfc{font-size:var(--f1);margin-left:auto}
+.sfh .sfclub{font-size:var(--f1);margin-left:auto} /* .sfc 는 폴더 색 동그라미(more2.css) — 겹치면 28px 동그라미에 갇혀요 */
 .sfn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 @media (min-width:560px) and (max-width:899px){.sfn{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .sfn a{padding:4px 0;color:var(--sub);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

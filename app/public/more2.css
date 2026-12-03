@@ -300,7 +300,7 @@ body.norail.desk #main{grid-column-end:-1}
 .fin.subj :is(.fk,.fs,.fn){color:rgba(23,22,28,.78)}
 .fin.subj::before{background:#17161C}
 /* 모임 할 일 맡은 사람 · 공지 읽은 수 · 예비 코드 · 쓰는 동안 알림 */
-.who{font-style:normal;font-size:var(--f1);font-weight:600;color:var(--sub);margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--g);white-space:nowrap}
+.mtwho{font-style:normal;font-size:var(--f1);font-weight:600;color:var(--sub);margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--g);white-space:nowrap} /* 모임 할 일 맡은 사람 — .who 는 넘겨 보기 카드 글쓴이 줄(app.css)과 겹쳐요 */
 .nrd{flex:none;color:var(--sub)}
 .bkc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bkc code{font:600 var(--f4) ui-monospace,Menlo,monospace;padding:12px;border-radius:var(--rc);background:var(--g);text-align:center;letter-spacing:1px}
