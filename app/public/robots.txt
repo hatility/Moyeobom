@@ -1,0 +1,17 @@
+# 검색 엔진은 아직 막아 둬요 (검색에 열지는 오픈 때 정해요)
+User-agent: *
+Disallow: /
+
+# 링크 미리보기 (카카오톡 · 디스코드 · 슬랙 · 텔레그램 · X · 페이스북 · 인스타그램 · 링크드인)
+#   메신저에 주소를 붙였을 때 그 쪽의 제목 · 그림만 읽어 가요. 검색에 올리지는 않아요
+User-agent: kakaotalk-scrap
+User-agent: Discordbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Slackbot
+User-agent: TelegramBot
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+Allow: /
+Disallow: /api/
+Disallow: /media/

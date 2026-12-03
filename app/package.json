@@ -1,0 +1,22 @@
+{
+  "name": "moyeobom",
+  "version": "0.1.0",
+  "description": "모여봄 — 동아리가 운영하는 만 14세 이상 청소년 커뮤니티",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.mjs",
+    "dev": "SIGNUP_OPEN=1 OWNER_LOGIN=owner OWNER_PASSWORD=moyeobom-owner node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --watch server.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --disable-warning=ExperimentalWarning scripts/check.mjs",
+    "check:ui": "node --disable-warning=ExperimentalWarning scripts/ui/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans-kr": "^5.2.0",
+    "lucide": "0.468.0"
+  },
+  "license": "AGPL-3.0-or-later"
+}

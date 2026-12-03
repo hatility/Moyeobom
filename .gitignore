@@ -1,0 +1,12 @@
+# 비밀 · 회원 데이터 · 받아 오는 파일은 올리지 않아요
+.env
+node_modules/
+app/public/vendor/
+.ui/
+.data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db.enc
+.DS_Store

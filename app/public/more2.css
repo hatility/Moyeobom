@@ -1,0 +1,378 @@
+/* 모여봄 0.1.0 — 일곱째 묶음 꾸밈 (app.css · more.css 뒤에 불러요) */
+/* 그림자는 세 단계로만: 살짝 뜬 것 · 떠 있는 판 · 맨 위 판 */
+:root{--sh1:0 1px 3px rgba(0,0,0,.09);--sh2:0 1px 2px rgba(31,29,36,.04),0 12px 28px rgba(31,29,36,.1);--sh3:0 18px 40px rgba(0,0,0,.14)}
+
+/* ── 어디서나 ── */
+/* 가린 낱말: ▒ 대신 흐린 조각 (화면 읽기 도구에는 '가려진 낱말') */
+.mz{display:inline-block;width:calc(var(--n,2)*.92em);max-width:100%;height:1.05em;vertical-align:-.16em;border-radius:4px;background:repeating-linear-gradient(135deg,var(--line) 0 4px,var(--g) 4px 8px);box-shadow:inset 0 0 0 1px var(--line);color:transparent;overflow:hidden;white-space:nowrap;user-select:none}
+/* 본문으로 건너뛰기: 탭 키로 들어오면 보여요 */
+.skip{position:fixed;left:8px;top:-64px;z-index:300;height:40px;padding:0 16px;border:0;border-radius:8px;background:#1F1D24;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.skip:focus{top:8px}
+/* 누른 단추: 일하는 동안 돌아가는 표시 */
+[data-act].busy{pointer-events:none;opacity:.72}
+.btn.busy::after{content:'';flex:none;width:14px;height:14px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp7 .7s linear infinite}
+@keyframes sp7{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.btn.busy::after{animation:none}}
+/* 입력이 잘못됐을 때: 어느 칸이든 같은 표시 */
+.in[aria-invalid="true"]{border-color:#D23B5E;box-shadow:0 0 0 3px rgba(210,59,94,.16)}
+/* 아래 탭 '공부방': 공부 중이면 점 */
+#tb a.stud{position:relative}
+#tb a.stud::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 0 2px var(--sf,#fff)}
+/* 휴대폰: 긴 제목은 두 줄까지 */
+.phone .row2 .l1{align-items:flex-start}
+.phone .row2 .ttl{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* 달력: 일요일 · 토요일 색 */
+.mcal .calh span:first-child,.mcal .calb>:nth-child(7n+1){color:#C2306A}
+.mcal .calh span:last-child,.mcal .calb>:nth-child(7n){color:#2E62C9}
+.app.night .mcal .calh span:first-child,.app.night .mcal .calb>:nth-child(7n+1){color:#FF8DB1}
+.app.night .mcal .calh span:last-child,.app.night .mcal .calb>:nth-child(7n){color:#8FB4FF}
+.mcal .calb>span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:38px;border-radius:8px;font-size:var(--f2)}
+.mcal .calb>span.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.mcal .calb>span.has{background:var(--acs)}
+.mcal .calb>span i{font-style:normal;font-size:var(--f1);font-weight:700;color:var(--act)}
+/* 빈 화면: 화면마다 다른 색 */
+.empty[data-tone=pk] .circ{background:var(--acs);color:var(--act)}
+.empty[data-tone=bl] .circ{background:var(--bls);color:#2E62C9}
+.empty[data-tone=ye] .circ{background:var(--yl);color:#8A6200}
+.empty[data-tone=gr] .circ{background:var(--grs);color:#1E7A48}
+.empty[data-tone=pu] .circ{background:#F0EBFD;color:#6A4BC4}
+.app.night .empty[data-tone=bl] .circ{color:#8FB4FF}
+.app.night .empty[data-tone=ye] .circ{color:#F6C344}
+.app.night .empty[data-tone=gr] .circ{color:#6FD39A}
+.app.night .empty[data-tone=pu] .circ{background:#2A2340;color:#B9A4F5}
+/* 고대비: 흐린 글씨 · 선을 진하게 */
+body.hc .app{--sub:#3A3D46;--line:#8E929C;--g:#E4E6EB}
+body.hc .app.night{--sub:#D6D7DF;--line:#74758A;--g:#2C2B35}
+body.hc :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-contrast:more){.app{--sub:#3A3D46;--line:#8E929C}.app.night{--sub:#D6D7DF;--line:#74758A}}
+/* 오른쪽 칸 접기 (태블릿 가로 · PC) */
+body.norail .rail{display:none}
+body.norail.desk #main{grid-column-end:-1}
+/* 공지: 한 장짜리 사진은 작게 · 누르면 크게 · 새 공지 */
+.nimgs a{cursor:zoom-in}
+.nimgs.n1 img{width:auto;max-width:100%;max-height:320px}
+.nnew{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:#C2306A;color:#fff;font-size:var(--f1);font-weight:700;font-style:normal}
+.zoomb{max-height:70vh;overflow:auto;border-radius:var(--rc);background:var(--g);text-align:center}
+.zoomb img{max-width:100%;height:auto;display:block;margin:0 auto}
+.nthumb{width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none}
+/* 막대 그림 위의 값 */
+.cols span{position:relative}
+.cols .cv{position:absolute;left:50%;bottom:calc(var(--h,0%) + 2px);transform:translateX(-50%);font-style:normal;font-size:var(--f1);color:var(--sub);white-space:nowrap}
+/* 양 끝 칸의 숫자는 그래프 안쪽으로 · 좁은 그래프(휴대폰의 요일 그래프 등)는 가장 큰 칸 숫자만 (겹치지 않게) */
+.cols{container-type:inline-size}
+.cols span:first-child .cv{left:0;transform:none}
+.cols span:last-child .cv{left:auto;right:0;transform:none}
+@container (max-width:480px){.cols .cv:not(.mx){display:none}}
+
+/* ── 새 쪽 ── */
+.kgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.wkhero{display:flex;flex-direction:column;gap:4px}
+.wkbig{font-size:var(--d3);letter-spacing:-1.5px;line-height:1.1}
+.wkbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;margin-top:16px;align-items:end}
+.wkbars span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.wkbars em{font-style:normal;font-size:var(--f1);color:var(--sub);white-space:nowrap}
+.wkbars i{display:block;width:100%;max-width:36px;border-radius:8px 8px 4px 4px;background:var(--ink);margin-top:4px}
+.wkbars b{font-size:var(--f2);font-weight:600;color:var(--sub);margin-top:4px}
+.docp .lead{margin-bottom:12px}
+.gsec{margin-top:12px}
+.gsec h2{display:flex;align-items:center;gap:8px}
+.gsec h2 .lc{width:20px;height:20px;flex:none}
+.gsec ul{margin:8px 0 0;padding-left:20px;font-size:var(--f3);line-height:1.7}
+.gsec li+li{margin-top:4px}
+.minfo .h1{display:block}
+.qrrow{display:flex;gap:16px;align-items:center}
+.qrbox.sm{width:120px;flex:none}
+.qrbox.sm svg{width:100%;height:auto;display:block}
+.tprof{display:flex;gap:16px;align-items:center}
+.fin{position:relative;display:flex;flex-direction:column;gap:8px;aspect-ratio:1;max-width:420px;margin:0 auto;padding:32px;border-radius:var(--r2);background:#17161C;color:#fff;overflow:hidden}
+.fin::before{content:'';position:absolute;inset:0 0 auto 0;height:8px;background:var(--ac)}
+.fin .fk{font-size:var(--f4);font-weight:600;color:#C9C7D1;margin-top:16px}
+.fin .ft{font-size:var(--d2);line-height:1.25;letter-spacing:-.5px;text-wrap:balance}
+.fin .fs{font-size:var(--f3);color:#C9C7D1}
+.fin .fn{margin-top:auto;font-size:var(--f3);color:#C9C7D1}
+.fin .fl{font-style:normal;font-weight:700}
+.ttwrap{overflow-x:auto}
+.ttg{display:grid;grid-template-columns:28px repeat(5,minmax(56px,1fr));gap:4px;align-items:center;min-width:330px}
+.ttg>b{text-align:center;font-size:var(--f2);padding:4px 0;border-radius:8px}
+.ttg>b.now{background:var(--ink);color:var(--bg)}
+.ttg>span{text-align:center;font-size:var(--f2);color:var(--sub)}
+.ttg .in{height:40px;padding:0 4px;text-align:center;font-size:var(--f2);border-left:4px solid var(--c)}
+.ttg .in.now{background:var(--g)}
+.tk2{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.desk .tk2{grid-template-columns:1.3fr 1fr;align-items:start}
+.dleft{font-style:normal;font-size:var(--f2);font-weight:700;color:var(--sub);white-space:nowrap}
+.dleft.hot{color:var(--act)}
+.vlist{padding-top:4px;padding-bottom:4px}
+.vrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--f3);min-width:0}
+.vrow:last-child{border-bottom:0}
+.vrow .vw{flex:0 0 34%;min-width:0;overflow-wrap:anywhere}
+.vrow .vm{min-width:0;overflow-wrap:anywhere;border-radius:4px}
+.vrow .vm.hid{filter:blur(6px);cursor:pointer;user-select:none}
+.vrow .vm.hid:hover,.vrow .vm.hid:focus{filter:none}
+.vrow.on .vw,.vrow.on .vm{color:var(--sub)}
+.phone .vrow{flex-wrap:wrap}
+.phone .vrow .vw{flex-basis:100%}
+.bigt{display:flex;flex-direction:column;align-items:center;gap:16px;min-height:70vh;justify-content:center;border-radius:var(--r2);background:#18171D;color:#fff;padding:32px 16px}
+.bigt>.lnk{align-self:flex-start;color:#D4D5DB}
+.bigc{display:flex;flex-direction:column;align-items:center;gap:8px}
+.bigc .xs{color:#B9BAC4}
+.bigc b{font-size:clamp(56px,16vw,150px);letter-spacing:-3px;line-height:1}
+.bigt .tsub{justify-content:center}
+.bigt .tbtn{flex-wrap:wrap;justify-content:center}
+.bigt .btn.gh{background:rgba(255,255,255,.1);color:#fff;border-color:transparent}
+#layer .tsub a{background:var(--g);color:var(--ink)}
+#layer .tsub a.on{background:var(--ink);color:var(--bg)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.scard{display:flex;align-items:center;gap:12px}
+.tl{display:flex;flex-direction:column}
+.tld{margin-top:16px;font-size:var(--f2);font-weight:700;color:var(--sub)}
+.tli{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
+.tli>.lc{width:16px;height:16px;flex:none;color:var(--sub)}
+.svrow{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);min-width:0}
+.ssn{margin-top:12px}
+.ssn.now{border-color:var(--ink)}
+.bdrow{display:flex;align-items:center;gap:12px;margin-top:8px}
+.bdrow>i{flex:none;width:6px;align-self:stretch;border-radius:3px;background:var(--bc)}
+.stnow{display:flex;align-items:center;gap:12px}
+.stnow>.lc{width:24px;height:24px;flex:none}
+.stnow.ok>.lc{color:#1E7A48}
+.stnow.bad{border-color:#F5B8C9;background:#FFF5F8}
+.stnow.plan{border-color:#C9DAFB;background:var(--bls)}
+.app.night .stnow.bad{background:#3A1C29;border-color:#6B2B45}
+.strow{display:flex;gap:12px;margin-top:8px}
+.strow>.lc{width:16px;height:16px;flex:none;margin-top:4px;color:var(--sub)}
+.thint{display:flex;gap:4px;align-items:flex-start;margin-top:8px;line-height:1.5}
+.thint .lc{width:14px;height:14px;flex:none;margin-top:2px}
+.svd{color:var(--sub);white-space:nowrap}
+.hi5{margin:0;padding-left:20px;font-size:var(--f3);line-height:1.7}
+.kys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kys div{display:flex;align-items:center;gap:8px;font-size:var(--f3)}
+.kys kbd{font:600 var(--f2) ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:8px;background:var(--g);border:1px solid var(--line);white-space:nowrap}
+.tkey{display:block;margin-top:8px;word-break:break-all}
+/* 모임 · 공부방 · 플래너에 끼운 것 */
+.mev .att{margin-left:auto;flex:none}
+.mtodo{margin-top:12px}
+.rtools .rmine .r7{flex:none}
+.pld.drop{outline:2px dashed var(--ac);outline-offset:-2px}
+.pld .td[draggable=true]{cursor:grab}
+.pld .td .go{color:var(--act)}
+.flash{animation:fl7 1.6s ease-out}
+@keyframes fl7{from{background:var(--yl)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none;box-shadow:inset 3px 0 0 var(--ac)}}
+.set7c .li .btn{flex:none}
+
+/* ── 운영실 ── */
+.adm2 .tbl .tr.th{position:sticky;top:0;z-index:2;background:var(--sf,#fff)}
+.acard.fold>:not(.ach){display:none}
+.acard.fold{padding-bottom:12px}
+.adt{display:inline-flex;gap:4px;margin-left:8px}
+.adt a{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;color:var(--sub);cursor:pointer}
+.adt a:hover{background:var(--g)}
+.adt .lc{width:16px;height:16px}
+.pqbar{gap:8px;margin-bottom:8px;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0}
+.pqrow{display:flex;align-items:flex-start;gap:12px}
+.pqt{white-space:pre-wrap;overflow-wrap:anywhere}
+.pqrow .ck{width:20px;height:20px;margin-top:2px;border:1.5px solid #9A9CA6;border-radius:4px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.pqrow .ck[aria-checked=true]{background:var(--gr);border-color:var(--gr);color:#fff}
+.pqrow .ck .lc{width:12px;height:12px}
+.ncrow .btn{flex:none}
+.tplg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tpl{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:var(--rc);cursor:pointer;min-width:0}
+.tpl:hover{border-color:var(--ink)}
+.ell2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.qpl{margin:12px 0 0;padding-left:24px;font-size:var(--f3);line-height:1.8;columns:2;column-gap:32px}
+.phone .qpl{columns:1}
+
+@media print{.skip,.plrule,.adt,.svd{display:none!important}.gsec,.minfo{break-inside:avoid;box-shadow:none}.bigt{background:#fff;color:#000}}
+.sayg{display:grid;gap:8px;margin-top:12px}
+.sayg div{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:var(--f3)}
+.sayg span{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-radius:var(--rc);line-height:1.5}
+.sayg .lc{width:16px;height:16px;flex:none;margin-top:2px}
+.sayg .no{background:var(--g);color:var(--sub);text-decoration:line-through;text-decoration-color:var(--line)}
+.sayg .yes{background:var(--grs);font-weight:600}
+.phone .sayg div{grid-template-columns:1fr}
+
+/* 숫자 카드(.kpi)는 회원 화면에서도 써서 어둡게 볼 때 바탕을 맞춰요 · 오늘 띠의 아직 안 온 때는 밝은 화면에서 너무 흐렸어요(새벽 · 아침에 보임) */
+.app.night .kpi{background:var(--sf);border-color:var(--line)}
+.app:not(.night) .steps2 li:not(.now):not(.done){color:#696D78}
+
+/* ── 운영실 어둡게: 흰 바탕이 박혀 있던 카드 · 표 · 머리줄을 어두운 바탕으로 ── */
+.app.adm2.night :is(.atop,.kpi,.acard,.tbl,.apad .card,.tpl){background:var(--sf);border-color:var(--line);color:var(--ink)}
+.app.adm2.night .tr.th{background:var(--g);color:var(--sub)}
+.app.adm2.night :is(.tr.sel,.tr.hot,.tr.picked){background:var(--g)}
+.app.adm2.night :is(.seg span.on,.seg>a.on){background:var(--g);color:var(--ink)}
+.app.adm2.night .kpi:is(.r,.y){background:var(--sf)}
+.app.adm2.night .kpi.r{border-color:#6B2B45}
+.app.adm2.night .kpi.y{border-color:#5C4A12}
+.app.adm2.night .kpi.r b{color:#FF8DB1}
+.app.adm2.night .kpi.g b{color:#6FD39A}
+.phone .app.adm.night .tbl:not(.stt) .tr{background:var(--sf)}
+.app.adm2.night .pqbar{background:var(--bg)}
+
+/* 사진으로 보고 고친 것: 막대 값이 카드 머리와 겹치지 않게 · 접기 단추가 머리줄 오른쪽 끝에 · 첫 안내 카드 아래 틈 · 과목 점 앞 틈 */
+.cols:has(.cv){margin-top:20px}
+.ach>b:first-child{margin-right:auto}
+.ach .adt{margin-left:4px}
+.shi{margin-bottom:12px}
+.tk2 .td .sdot,.mtodo .td .sdot,#layer .td .sdot{margin-left:8px}
+.bigt{position:relative}
+.bigt>.lnk{position:absolute;top:16px;left:16px;display:inline-flex;align-items:center;gap:4px}
+/* 오늘 띠: 휴대폰에서 '이제 쉬어요'가 뜰 때 하루 단계와 겹쳤어요 (새벽에만 보이던 문제) · 지금 단계만 남겨요 */
+.ptop .dayin:has(.rest) .steps2 li:not(.now){display:none}
+.ptop .dayin:has(.rest) .steps2 li::before{display:none}
+.more7{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.more7.h7{margin:0 0 12px}
+.more7>.xs{flex-basis:100%;font-weight:700}
+.more7 a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--rc);background:var(--sf,#fff);font-size:var(--f2);font-weight:600}
+.more7 a:hover{border-color:var(--ink)}
+.more7 .lc{width:16px;height:16px;color:var(--sub)}
+.wlid{display:inline-flex;align-items:center;gap:4px;margin-top:8px}
+.wlid .lc{width:14px;height:14px}
+.gcase summary{cursor:pointer;font-weight:600;padding:8px 0;font-size:var(--f3)}
+.gcase p{margin:0 0 8px;font-size:var(--f3);line-height:1.6;color:var(--sub)}
+.gcase details+details{border-top:1px solid var(--line)}
+
+/* ── 여덟째 묶음 ── */
+/* 오늘 한 장 */
+.t1hero{display:flex;flex-direction:column;gap:4px}
+.t1big{font-size:var(--d3);letter-spacing:-1.5px;line-height:1.1}
+.t1tt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.t1tt span{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 8px;border-radius:var(--rc);background:var(--g);border-left:4px solid var(--c);font-size:var(--f2);font-weight:600}
+.t1tt em{font-style:normal;color:var(--sub);font-weight:500}
+.t1g{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.desk .t1g{grid-template-columns:1fr 1fr;align-items:start}
+.tmemo{display:block;margin-top:2px}
+.td .sdot{margin-left:8px}
+/* 단어 시험 */
+.vt0 .circ{margin:0 auto}
+.vtq{display:flex;flex-direction:column;gap:12px}
+.vtw{font-size:var(--d1);letter-spacing:-.5px;overflow-wrap:anywhere}
+.vto{display:grid;gap:8px}
+.vto .opt{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--rc);font-size:var(--f3);cursor:pointer;overflow-wrap:anywhere}
+.vto .opt.ok{border-color:var(--gr);background:var(--grs);font-weight:700}
+.vto .opt.no{border-color:#D23B5E;background:var(--acs)}
+.vto .opt[aria-disabled=true]{cursor:default}
+.vtools{flex-wrap:wrap}
+/* 과목별 목표 */
+.sgr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sgn{flex:0 0 44px;font-size:var(--f3);padding-left:8px;border-left:4px solid var(--c)}
+.sgi{display:inline-flex;align-items:center;gap:4px;flex:none}
+.sgi .in{width:76px;height:36px;text-align:right}
+/* 강의 묶음 */
+.trk{margin-top:12px}
+.trl{margin:8px 0 0;padding-left:24px;font-size:var(--f3)}
+.trl li{padding:4px 0}
+.trl a{display:flex;align-items:center;gap:8px;min-width:0}
+.trl .lc{width:14px;height:14px;color:#1E7A48;flex:none}
+/* 과제: 메모 · 휴대폰은 주 단위 */
+.tkx .chip{flex:none}
+.tkw{display:none}
+.phone .tkw{display:block}
+.phone .tkm{display:none}
+.wk7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk7 span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:8px;background:var(--g);font-size:var(--f2)}
+.wk7 span.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.wk7 span.has{background:var(--acs)}
+.wk7 em{font-style:normal;color:var(--sub);font-size:var(--f1)}
+.wk7 i{font-style:normal;font-size:var(--f1);font-weight:700;color:var(--act)}
+/* 시간표 과목 단추 · 타이머 */
+.ttp{align-items:center}
+.tthint{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.bigt .tthint .xs{color:#B9BAC4}
+.bigt .tthint .chip{background:rgba(255,255,255,.1);color:#fff;border-color:transparent}
+#layer .tthint{justify-content:flex-start}
+.brk{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-size:var(--f3);font-weight:600}
+/* 주간 리포트 견주기 */
+.wkcmp>div:not(.lbl2){display:grid;grid-template-columns:72px 1fr 84px;align-items:center;gap:8px;padding:4px 0}
+.wkcmp .b{height:12px;border-radius:6px;background:var(--g);overflow:hidden}
+.wkcmp .b i{display:block;height:100%;border-radius:6px}
+.wkcmp em{font-style:normal;text-align:right;font-size:var(--f2);font-weight:600}
+/* 저장 폴더 색 */
+.fdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.sfcs{display:flex;align-items:center;gap:8px}
+.sfc{width:28px;height:28px;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 2px var(--sf,#fff)}
+.sfc.on{outline:2px solid var(--ink);outline-offset:2px}
+/* 완주 카드 꾸밈 */
+.fin.light{background:#fff;color:#17161C;box-shadow:inset 0 0 0 1px var(--line)}
+.fin.light :is(.fk,.fs,.fn){color:#646A77}
+.fin.light::before,.fin.dark::before{background:var(--fc2)}
+.fin.subj{background:var(--fc2);color:#17161C}
+.fin.subj :is(.fk,.fs,.fn){color:rgba(23,22,28,.78)}
+.fin.subj::before{background:#17161C}
+/* 모임 할 일 맡은 사람 · 공지 읽은 수 · 예비 코드 · 쓰는 동안 알림 */
+.who{font-style:normal;font-size:var(--f1);font-weight:600;color:var(--sub);margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--g);white-space:nowrap}
+.nrd{flex:none;color:var(--sub)}
+.bkc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bkc code{font:600 var(--f4) ui-monospace,Menlo,monospace;padding:12px;border-radius:var(--rc);background:var(--g);text-align:center;letter-spacing:1px}
+.pfh{margin-top:4px;color:var(--act);font-weight:600}
+/* 도움말 화면 사진 */
+.hpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.hpics a{display:flex;flex-direction:column;gap:4px;font-size:var(--f2);font-weight:600}
+.hpics img{width:100%;height:auto;border-radius:var(--rc);outline:1px solid rgba(0,0,0,.1);outline-offset:-1px}
+.app.night .hpics img{outline-color:rgba(255,255,255,.1)}
+/* 운영실 */
+.utr,.labr{display:flex;align-items:center;gap:8px}
+.pqrow.cur{box-shadow:inset 3px 0 0 var(--ac);background:var(--g)}
+.acard[draggable=true]>.ach{cursor:grab}
+/* 고대비: 과목 색은 조금 진하게 · 과목 이름은 글자색으로 */
+body.hc :is(.sdot,.tsub a,.t1tt span,.sgn){filter:saturate(1.3) contrast(1.15)}
+body.hc .sdot{color:var(--ink)}
+/* 인쇄: 안내 문서 · 주간 보고는 한 장으로 */
+@media print{
+  .docp .card,.wkrep .acard,.wkrep .tbl{box-shadow:none;border:1px solid #999;break-inside:avoid}
+  .docp .lead{font-size:12pt}
+  .docp .gsec ul{font-size:11pt;line-height:1.6}
+  .wkrep .ahead .btn,.tkx,.vtools .btn,.more7,.hpics{display:none!important}
+  .docp a.lnk{text-decoration:none;color:inherit}
+}
+.app.adm2.night .ctl a{background:var(--sf);border-color:var(--line)}
+.app.adm2.night .ctl a.dang{border-color:#6B2B45}
+.app.adm2.night .ctl a.dang b{color:#FF8DB1}
+
+/* ── 공부할 때 소리 (같이 공부하기 방 · sound.js · more3.js) ── */
+.r2 .rtop .rsnd{margin-left:auto;width:auto;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:#222128;border:1px solid #2E2D36;color:#D4D5DB;font-weight:600;font-size:var(--f2);white-space:nowrap;flex:none}
+.r2 .rtop .rsnd .lc{width:16px;height:16px}
+.r2 .rtop .rsnd.on{background:#1F3A2B;border-color:#3FAF6E;color:#fff}
+@media (max-width:420px){.r2 .rtop .rsnd{width:44px;height:44px;padding:0;justify-content:center}.r2 .rtop .rsnd span{display:none}}
+.sndg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sndt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:76px;padding:10px 4px;border:1px solid var(--line);border-radius:var(--r2);font-weight:600;font-size:var(--f2);text-align:center;color:inherit;white-space:nowrap}
+.sndt .lc{width:22px;height:22px}
+.sndt.on{border-color:var(--act);background:var(--acs);color:var(--act)}
+.sndv{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--sub)}
+.sndv .lc{width:18px;height:18px;flex:none}
+.sndv input{flex:1;min-width:0;height:40px;margin:0;accent-color:var(--act)}
+.ytl .li{gap:10px}
+.ytl .li.on{background:var(--acs)}
+.yti{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#1F1D24;color:#fff;flex:none}
+.yti .lc{width:18px;height:18px}
+/* 유튜브 플레이어 (sound.js) — PC 크롬 · 엣지 · 웨일은 작은 창(따로 떠 있는 창)이라 아래 #ytdock 을 안 써요
+   방 안 한 칸: 플레이어(#ytdock)는 body 에 두고(방 화면을 다시 그려도 끊기지 않게) 타이머 아래 자리(.ytslot · more3.js)에 붙여요
+     자리 높이 = 플레이어 높이(--ytslot-h · sound.js) → 아무것도 덮지 않고 자리를 차지해요 · 스크롤하면 같이 움직여요
+     붙이기: CSS 앵커 · 모르는 브라우저는 sound.js 의 ytSync 가 --ytx · --yty · --ytw 를 맞춰요
+     겹침: 방 머리줄(6) · 탭 줄(5) 아래(4) — 스크롤로 그 밑을 지나가면 가려져요 · 판(30) · 알림(40)도 위
+     '크게 보기'(80) 중에는 그 위(85) 아래쪽에 떠요 — 큰 시계가 덮으면 안 보이는 재생이 돼요
+   제목 줄을 누르면 접고 펴요 — 접으면 제목 줄만 남고 플레이어는 내려가요 (멈춤 · 안 보이는 재생 금지) · 늘 보이게 200×200 넘게 (유튜브 정책) */
+.ytslot{height:var(--ytslot-h,0px);max-width:480px;margin:16px auto 4px}
+#ytdock{position:fixed;z-index:4;top:var(--yty,0px);left:var(--ytx,0px);width:var(--ytw,0px);display:grid;grid-template-rows:auto 1fr;border-radius:14px;overflow:hidden;background:#000;border:1px solid #2E2D36;transition:grid-template-rows .24s cubic-bezier(.2,.8,.2,1);animation:ydin .2s ease-out}
+@supports (anchor-name:--a){.ytslot{anchor-name:--ytslot}#ytdock{position-anchor:--ytslot;top:anchor(top);left:anchor(left);width:anchor-size(width)}}
+#ytdock.fold{grid-template-rows:auto 0fr}
+body:has(.bigclock) #ytdock{z-index:85;top:auto;left:16px;bottom:16px;width:min(400px,calc(100vw - 32px));position-visibility:always;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+@media (max-width:599px){body:has(.bigclock) #ytdock{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px)}}
+@keyframes ydin{from{opacity:0}}
+#ytdock .ydh{display:flex;align-items:center;gap:2px;padding:4px;background:#1F1D24;color:#fff;font-size:var(--f2);font-weight:600}
+#ytdock .ydh button{height:40px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+#ytdock .ydh button:hover,#ytdock .ydh button:focus-visible{background:#2E2D36}
+#ytdock .ydh .ydt{flex:1;min-width:0;justify-content:flex-start;padding:0 8px 0 10px;text-align:left}
+#ytdock .ydt span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytdock .ydt em{display:none;flex:none;padding:1px 8px;border-radius:999px;background:#34333D;color:#E4E5EA;font-style:normal;font-size:var(--f1)}
+#ytdock.fold .ydt em{display:block}
+#ytdock .ydt svg{flex:none;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+#ytdock.fold .ydt svg{transform:rotate(180deg)}
+#ytdock .ydx{width:40px;flex:none}
+#ytdock .ydv{min-height:0;overflow:hidden}
+#ytdock iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;background:#000}
+/* 작은 창에서 듣는 중 (PC) — 머리줄 소리 단추 앞 · 좁으면 그림만 */
+.r2 .rtop .rpip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:#1F3A2B;border:1px solid #3FAF6E;color:#fff;font-size:var(--f2);font-weight:600;white-space:nowrap;flex:none}
+.r2 .rtop .rpip .lc{width:16px;height:16px}
+.r2 .rtop .rpip~.rsnd{margin-left:8px}
+@media (max-width:599px){.r2 .rtop .rpip{width:44px;padding:0;justify-content:center}.r2 .rtop .rpip span{display:none}}

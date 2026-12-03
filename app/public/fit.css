@@ -1,0 +1,407 @@
+/* 모여봄 0.1.0 — 기기에 맞추기 (맨 마지막에 불러요)
+   1) 어디서나: 누르는 곳은 24px 이상 (WCAG 2.2 · 2.5.8)
+   2) 손가락으로 쓰는 기기(휴대폰 · 태블릿): 누르는 곳은 40px 이상 — 주소를 나누지 않고 pointer:coarse 로 알아봐요
+   3) 태블릿 세로 · 가로: 넓이에 맞는 배치
+   보이는 크기를 바꾸기 어려운 작은 것(체크 칸 · 스위치)은 ::after / ::before 로 누르는 자리만 넓혀요 */
+
+/* ── 1) 어디서나 ── */
+/* 위쪽 뒤로 화살표 · 책갈피: 아이콘은 그대로, 누르는 자리는 40px */
+.top>a:not(.btn):not(.lnk):not(.chip){display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;margin:-5px -8px -5px -10px;border-radius:12px;flex:none}
+.top>.sp~a:not(.btn):not(.lnk):not(.chip){margin:-5px -10px -5px 0}
+/* 아이콘만 있는 작은 링크(지우기 × · 미루기 →) */
+a.xs:has(>.lc:only-child),a.xs:has(>svg:only-child){display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;flex:none;border-radius:8px}
+/* 체크 칸 · 스위치: 보이는 크기는 그대로, 누르는 자리만 */
+.ck,.ck2{position:relative}
+.ck::after,.ck2::after{content:'';position:absolute;inset:-4px}
+.tg::before{content:'';position:absolute;inset:-4px 0}
+input[type=checkbox],input[type=radio]{min-width:24px;min-height:24px}
+/* 혼자 서 있는 글자 링크 (문장 속 링크는 그대로) */
+:is(.row,.ach,.rowv,.li,.lbl2,.card,.acard,.mevs,.sfb,.pad)>a.lnk,:is(.row,.ach)>a.xs,.hlp,.cma,.ecl2,.lk2,.plx,.minfol,.wlid,.tbl>a.t,.adt a{min-height:24px;display:inline-flex;align-items:center}
+.plx,.ecl2,.tbl>a.t{display:flex}
+/* 그 밖의 누르는 곳은 모두 24px 이상 (글 속 링크는 줄 안에 있어서 해당 없음 · 클래스 규칙이 있으면 그쪽이 이겨요) */
+:where(a,button,[role=button],[role=radio],[role=checkbox]){min-width:24px;min-height:24px}
+:where(a.lnk,a.xs,a.gset,a.t):not(p a,li a,.s a,.note a){display:inline-flex;align-items:center}
+/* 판(시트)을 열면 본문은 건드리지 않게 */
+#layer .sheet:focus{outline:none}
+
+/* ── 2) 손가락으로 쓰는 기기 ── */
+@media (pointer:coarse){
+  /* 누르는 모든 곳은 40px 이상: 줄 안의 글자 링크(inline)는 min-height 가 듣지 않아서 그대로예요.
+     앞선 파일들이 정한 낮은 값(칩 28 · 작은 단추 32)을 이기려고 !important 를 써요 — '이보다 작아지지 않는다'는 바닥값이라서요 */
+  :where(a,button,[role=button],[role=radio],[role=checkbox],[role=tab]):not(.tg,.ck,.ck2,.sfc,.fab,.skip,.mz){min-height:40px!important;min-width:40px!important}
+  /* min-width 를 숫자로 주면 '내용보다 좁아지지 않는다'(min-width:auto)가 사라져서, 좁은 줄에서 탭 · 단추가 40px 까지 눌리고 글자가 옆 칸 위로 겹쳐요.
+     따로 줄어들라고 정한 것(.f1 등)이 아니면 줄어들지 않게 해서 예전처럼 줄이 옆으로 굴러가거나 아랫줄로 내려가게 해요 (:where 라서 flex 를 직접 준 요소는 그대로) */
+  :where(a,button,[role=button],[role=tab]):not(.tg,.ck,.ck2,.sfc,.fab,.skip,.mz){flex-shrink:0}
+  :where(a,button):is(:has(>svg:only-child),:has(>.lc:only-child),:has(>.mc:only-child)){display:inline-flex;align-items:center;justify-content:center}
+  .tagf a,.cma,.gset,.hlp,.lk2,.minfol,.wlid,.sfn a,.dlist a,.dtoc a,.dtoc2 a,.dswitch a,.logo,.hme{display:inline-flex;align-items:center}
+  .sfn a,.dlist a,.dtoc a,.dtoc2 a,.dswitch a{display:flex}
+  .tagf a,.hme{justify-content:center}
+  .ck::after,.ck2::after{inset:-12px}
+  .tg::before{inset:-8px -2px}
+  input[type=checkbox],input[type=radio]{min-width:28px;min-height:28px}
+  .app.adm .nav a,.app.adm2 .nav a{min-height:44px!important}
+  .td,.vrow,.rowv,.svrow{min-height:48px}
+  /* 입력 칸 글자가 16px 보다 작으면 아이폰이 화면을 키워요 */
+  .in,textarea.in,select.in{font-size:max(16px,var(--f3))}
+}
+
+/* ── 3) 태블릿 ── */
+/* 태블릿(700px~ · /m 의 손가락용 틀): 넓어진 본문을 두 칸으로 쓰고, 판은 가운데 상자로
+   (.phone 이 900px 넘게 넓어지는 것은 /m 뿐이에요 — '/' 는 그 폭에서 PC 틀을 써요) */
+@media (min-width:700px){
+  .phone .tk2,.phone .t1g{grid-template-columns:1fr 1fr;align-items:start}
+  .phone .tkw{display:none}
+  .phone .tkm{display:block}
+  .phone .vrow{flex-wrap:nowrap}
+  .phone .vrow .vw{flex-basis:34%}
+  .phone .kgrid2{grid-template-columns:repeat(3,1fr)}
+  .phone .sayg div{grid-template-columns:1fr 1fr}
+  .phone .qpl{columns:2}
+  .phone .hpics{grid-template-columns:repeat(4,1fr)}
+  .phone #layer .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100dvh - 96px);border-radius:var(--r2)}
+  .phone .pad{padding-left:24px;padding-right:24px}
+}
+/* 가로(900px~ · PC 틀을 손가락으로): 배치는 PC 와 같고(오른쪽 칸은 1100px 아래에서 이미 좁아져요), 위 2)의 손가락 크기가 그대로 들어가요 */
+
+/* 태블릿(700px~): 아래 가운데에 떠 있는 탭 줄 — 휴대폰(꽉 찬 줄)도 PC(위 메뉴)도 아닌 태블릿 모양.
+   양손으로 들었을 때 엄지가 닿는 아래쪽에 있고, 본문은 화면 폭을 다 써요. 글쓰기 단추는 탭 줄 오른쪽에 붙어 있어요 */
+@media (min-width:700px){
+  .phone .app:not(.adm) .tb{position:fixed;left:0;right:72px;bottom:16px;margin:0 auto;width:min(480px,calc(100vw - 220px));height:64px;padding:0 8px;align-items:center;justify-content:space-around;border:1px solid var(--line);border-radius:22px;background:var(--sf,#fff);box-shadow:var(--sh3);z-index:8}
+  .phone .app:not(.adm) .tb a:not(.fab){flex:1;width:auto;min-height:52px;justify-content:center;border-radius:16px}
+  .phone .app:not(.adm) .tb a.on{background:var(--g)}
+  .phone .app:not(.adm) .tb .fab{position:absolute;right:-72px;bottom:4px;width:56px;height:56px;border-radius:20px}
+  .phone .app:not(.adm):has(.tb:not([style*="none"])) .pad{padding-bottom:112px}
+  .phone .app:not(.adm) .toast{bottom:96px}
+  .phone .app:not(.adm) .totop{bottom:96px;right:24px}
+}
+/* 첫 화면 푸터: 휴대폰은 맨 아래 한 줄, 태블릿은 두 칸 아래에 전체 폭으로 */
+.hpad>.hs3{order:5;min-width:0}
+@media (min-width:700px){
+  .phone .hpad{grid-template-rows:auto auto auto 1fr auto}
+  .phone .hpad>.hs3{grid-column:1/-1;grid-row:5;margin-top:16px}
+  /* 태블릿 푸터: 링크를 세로로 쌓지 않고 가운데 두 줄(문서 · 도움)로 모아요. 탭 줄 자리는 .pad 가 이미 비워 둬요 */
+  .phone .sfoot{padding:16px 0 8px;text-align:center}
+  .phone .sfh{justify-content:center;margin-bottom:4px}
+  .phone .sfh .sfc{margin-left:0}
+  .phone .sfn{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
+  .phone .sfn a{flex:none;padding:0 10px;overflow:visible}
+  .phone .sfn2{margin-top:0;padding-top:0;border-top:0}
+  .phone .sfb{justify-content:center;gap:4px 20px;margin-top:8px;padding-top:8px}
+  .phone .sfb .smeta{margin-left:0}
+}
+/* 태블릿 가로(1000px~ · /m): 글줄이 너무 길어지지 않게 본문 폭을 잡고 가운데에 */
+@media (min-width:1000px){
+  .phone .pad{max-width:1120px;margin-left:auto;margin-right:auto}
+}
+
+/* 말머리 줄: 좁을 때 보기 방식 단추와 붙지 않게 옆으로 밀어서 봐요 */
+.tagf{min-width:0;overflow-x:auto;scrollbar-width:none;margin-right:8px}
+.tagf::-webkit-scrollbar{display:none}
+.tagf a{flex:none}
+
+/* 화면 아래에 붙는 안내 한 줄(작은 글씨)은 가운데로 — 본문이 가운데에 놓이는 넓은 화면에서 한쪽으로 치우쳐 보이지 않게. 줄이 넘어가면 길이를 고르게 나눠요 */
+.pad>:is(p,div).xs:is(.mt8,.mt12,.mt16){text-align:center;text-wrap:balance}
+
+/* PC 오른쪽 칸: 푸터 대신 넣는 바로 가기 · 오늘 · 힘들 때 · 맨 아래 한 줄 */
+.rlnk{display:flex;flex-direction:column;gap:2px;margin:4px -8px 0}
+.rlnk a{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 8px;border-radius:8px;font-size:var(--f3);color:var(--ink)}
+.rlnk a:hover{background:var(--g)}
+.rlnk a[aria-current=page]{background:var(--g);font-weight:700}
+.rlnk .lc{width:16px;height:16px;flex:none;color:var(--sub)}
+.rtoday{display:flex;align-items:baseline;justify-content:flex-start;gap:8px;text-align:left}
+.rtoday b{font-size:var(--d1);letter-spacing:-1px}
+.rtel{display:flex;align-items:baseline;gap:8px;min-height:36px;margin-top:4px;font-size:var(--f2);color:var(--sub)}
+.rtel b{font-size:var(--f4);color:var(--act)}
+.mfoot{display:flex;flex-wrap:wrap;gap:4px 12px;padding:4px 4px 0;font-size:var(--f1);color:var(--sub)}
+.mfoot a{color:var(--sub);min-height:24px;display:inline-flex;align-items:center}
+.mfoot a:hover{color:var(--ink)}
+.mfoot b{color:var(--ink)}
+.dsk.one>.rcol .mfoot{justify-content:center;padding-top:12px}
+/* 오른쪽 칸 맨 아래 한 줄은 가운데로 */
+.mfoot{justify-content:center;text-align:center}
+
+/* 없는 쪽 · 막힌 쪽 */
+.nf{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:40px;max-width:560px;margin:0 auto}
+.nfnum{display:flex;gap:8px;margin-bottom:20px}
+.nfnum b{display:grid;place-items:center;width:68px;height:84px;border-radius:var(--r2);background:var(--sf,#fff);border:1px solid var(--line);font-size:var(--d3);letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.nfnum b.z{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nfat{margin-top:12px;padding:4px 12px;border-radius:var(--rc);background:var(--g);font:500 var(--f2) ui-monospace,Menlo,monospace;color:var(--sub);max-width:100%;overflow-wrap:anywhere}
+.nfs{width:100%;gap:8px;margin-top:20px}
+.nfl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:16px}
+.nfl a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:1px solid var(--line);border-radius:var(--r1);background:var(--sf,#fff);font-size:var(--f2);font-weight:600}
+.nfl a:hover{border-color:var(--ink)}
+.nfl .lc{width:20px;height:20px;color:var(--sub)}
+.nfback{display:inline-flex;align-items:center;gap:4px;margin-top:20px;min-height:40px}
+.nfback .lc{width:16px;height:16px}
+.nf .empty{width:100%}
+.nfb{justify-content:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.nfx{margin-top:12px}
+.nfl a{padding:12px 4px}
+/* 오른쪽 칸 오늘 카드: 숫자가 카드의 다른 규칙(흰 글자)을 물려받아 안 보였어요 */
+.wg.rl.r7 .rtoday b{color:var(--ink)}
+
+/* 태블릿(/m): 아래 댓글 입력 줄이 가운데에 좁게 쪼그라들던 것 → 본문 폭만큼 · 운영실 숫자 카드는 넓이에 맞게 여러 칸 */
+@media (min-width:700px){
+  .phone .main>.bottomin{box-sizing:border-box;width:100%;max-width:640px;margin-left:auto;margin-right:auto;border:1px solid var(--line);border-bottom:0;border-radius:var(--r1) var(--r1) 0 0}
+  .phone .app.adm .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:1000px){
+  .phone .app.adm .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .phone .app.adm .agrid:not(.g3,.g4,.guide){grid-template-columns:1.35fr 1fr}
+}
+
+/* ── 6) 눌렀을 때 반응 · 움직임 줄이기 ── */
+/* 손가락 기기에는 hover 가 없어서, 누르는 순간 눌린 모양을 보여 줘요 (단추는 살짝 작게, 줄 · 링크는 옅게) */
+html{-webkit-tap-highlight-color:transparent}
+.btn,.fab{transition:transform .1s ease-out,filter .1s ease-out}
+.btn:not([disabled]):active,.fab:active{transform:scale(.97);filter:brightness(.93)}
+:where(a,button,[role=button],[data-act],[data-sheet]):not(.btn,.fab,.dim,[disabled]):active{opacity:.6}
+/* 링크 · 단추가 아닌 태그에 붙인 누름: 아이폰은 손 모양(cursor:pointer)이 있어야 누름을 전해 줘요 */
+[data-act],[data-sheet],[role=button],summary,label[for]{cursor:pointer}
+/* 움직임 줄이기를 켠 기기: 돌아가는 표시(.spin)만 느리게 두고 나머지 움직임은 멈춰요 */
+@media (prefers-reduced-motion:reduce){
+  *:not(.spin),*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* ── 7) 오픈 전 깊은 점검에서 고친 것 ── */
+/* 화면에는 안 보이고 화면 읽기 프로그램만 읽는 큰 제목 (첫 화면 · 나 처럼 위 줄 제목이 없는 쪽) */
+.sr1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 어둡게: 가입 단계 동그라미 · 신고 고르기 줄 · 고르기 칸이 흰 바탕으로 남던 것 */
+.app.night .steps .sx i{background:var(--sf,#232229);border-color:#4A4952}
+.app.night .steps .sx.c i{border-color:var(--act)}
+.app.night .steps .sx.d i{background:var(--gr);border-color:var(--gr)}
+.app.night .bulkbar{background:var(--sf,#232229)}
+.app.night .ck2{background:transparent;border-color:#6B6C78;color:transparent}
+.app.night .ck2.on{background:var(--ac);border-color:var(--ac);color:#fff}
+/* 띄어쓰기 없는 긴 글자: 이 사이트는 낱말 가운데서 줄을 바꾸지 않아요(word-break:keep-all).
+   그래서 'ㅋㅋㅋㅋ…' 나 주소처럼 띄어쓰기 없는 긴 글자는 줄 · 상자 밖으로 나가요 → 넘칠 때만 꺾어요 */
+.app{overflow-wrap:break-word}
+.td,.li,.rowv,.row2,.tr>span,.etodo{overflow-wrap:anywhere}
+.td,.li,.rowv,.row2{min-width:0}
+/* 꺾이는 줄(flex-wrap)에서 글 칸 · 긴 단추가 0 까지 눌리던 것: 좁아지면 옆 단추를 아랫줄로 내려요 */
+.vtools>.f1{flex:1 1 200px}
+.exact>.btn.f1{flex:1 1 max-content}
+.row>.lnk{flex:none;white-space:nowrap}
+/* 격자 칸이 화면 밖으로 넓어지던 것: 칸 폭을 1fr 로만 주면, 안에 줄바꿈 안 되는 긴 글(말줄임표 줄 · 붙여 쓴 긴 글자)이 있을 때
+   칸이 그 글 길이만큼 넓어져서 옆 단추가 화면 밖으로 밀려나요. 격자 안 칸은 격자 폭 안에 머물게 해요 */
+:where(.ansgrid,.agrid,.ctl,.rcards2,.wk2,.pimgs,.kv2,.dkeys,.rgrid,.mgrid2,.rooms2,.econt,.egrid,.efgrid,.mside2,.skg,.skrow,.plweek,.exhero,.stgrid,.tk2,.kys,.sayg div,.t1g,.bkc,.kgrid2,.hpics,.nfl,.courses,.kpis,.hpad,.tpad)>*{min-width:0}
+/* 공부 도구 바로 가기: 칸 수를 못 박아 두면 좁은 칸에서 이름이 '한 달 돌아…' 처럼 잘려요 → 가장 긴 이름이 들어가는 폭으로 칸 수를 맞춰요 */
+.app .slinks{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));grid-column:1/-1}
+/* 날짜 칸: 안쪽 달력 단추에 초점이 가 있을 때도 칸 테두리를 보여 줘요 */
+.in:focus-within{border-color:var(--act);box-shadow:0 0 0 3px var(--acs)}
+
+/* ── 8) 손가락 기기의 체크 상자: 보이는 네모는 20px 그대로 두고, 누르는 자리만 40px 로 ── */
+@media (pointer:coarse){
+  .chk input[type=checkbox]{appearance:none;-webkit-appearance:none;width:40px;height:40px;min-width:40px;min-height:40px;margin:-9px -10px -10px -10px;border:10px solid transparent;border-radius:16px;background:var(--sf,#fff) padding-box;box-shadow:inset 0 0 0 1.5px #A3A7B2;flex:none}
+  .chk input[type=checkbox]:checked{background:var(--act) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px 20px no-repeat padding-box;box-shadow:none}
+  .chk input[type=checkbox]:focus-visible{outline:2px solid var(--act);outline-offset:-8px}
+  .app.night .chk input[type=checkbox]:not(:checked){box-shadow:inset 0 0 0 1.5px #6B6C78}
+}
+
+/* ── 9) 태블릿 가로(1000px~ · /m): 가운데 한 칸뿐인 쪽에 오른쪽 칸 ──
+   본문은 읽기 좋은 폭(720px)을 그대로 두고, 비어 있던 오른쪽에 그 쪽에 맞는 바로 가기 · 오늘 · 도움받을 곳을 넣어요.
+   첫 화면 · 주제 · 모임 · 공부방 · 나 · 에듀처럼 이미 넓게 쓰는 쪽은 그대로예요 */
+.tlr{display:none}
+@media (min-width:1000px){
+  /* 줄은 셋: 위 띠 · 본문(남는 높이를 다 써요 — 글이 짧아도 댓글 쓰기 줄이 화면 아래에 붙게) · 아래에 붙는 줄 */
+  .phone .main.tl2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,720px) 300px minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:24px}
+  .phone .main.tl2>*{grid-column:1/-1;min-width:0}
+  .phone .main.tl2>.ptop{grid-row:1}
+  .phone .main.tl2>.pad{grid-column:2;grid-row:2}
+  .phone .main.tl2>.tlr{display:flex;flex-direction:column;gap:16px;grid-column:3;grid-row:2;align-self:start;position:sticky;top:56px;padding:16px 0 112px}
+  .phone .main.tl2>.bottomin{grid-column:2;grid-row:3}
+  .phone .app:not(.adm):has(.main.tl2) .tb{right:396px} /* 탭 줄 + 글쓰기 단추 묶음이 본문 칸 가운데 아래에 오게 (72 + 오른쪽 칸 300 + 사이 24) */
+}
+@media print{.tlr{display:none!important}}
+
+/* ── 10) 자료가 많을 때 (2026-12-02 부하 시험 · 회원 2000) ── */
+/* 공부방 쪽 '같이 공부 중'은 12명 + 방에서 모두 보기 (같이 공부하기 방은 아래 11) 새 틀에서 60자리씩 넘겨 봐요) */
+.mate.more{justify-content:center;gap:6px;border-style:dashed;color:var(--sub)}
+.mate.more b{font-size:var(--f4);color:var(--ink)}
+/* 탭 줄이 없는 화면(공부방 방 · 로그인 · 강의 쓰기 …)에서는 '맨 위로'를 아래로: 탭 줄 높이만큼 떠 있으면 맨 아래 링크를 가려요 */
+.phone .app:has(.tb[style*="none"]) .totop{bottom:24px}
+.app:has(:is(input,textarea,select):focus) .totop{display:none} /* 글을 치는 동안에는 숨겨요: 채팅 '보내기' 같은 단추를 덮지 않게 */
+/* 응원: 자리 전체가 단추 · 손 하트는 마우스를 올리거나 키보드 초점이 왔을 때만 오른쪽 아래에
+   (휴대폰은 자리 폭이 50px 쯤이라 왼쪽 위 26px 단추가 얼굴을 덮고, 채팅 표시와도 겹쳤어요) */
+.rseats .seat{isolation:isolate}
+.seat .chr{inset:0;width:auto;height:auto;z-index:1;background:none;border-radius:inherit;place-items:end;padding:6px}
+.seat .chr .lc{opacity:0;transition:opacity .15s}
+.seat .chr:hover .lc,.seat .chr:focus-visible .lc{opacity:1}
+.seats.dark .seat:has(.chr:hover){border-color:#FF8DB1}
+
+/* ── 11) 같이 공부하기 방 새 틀 (2026-12-02 · 1안 스카 좌석표 + 3안 집중 + 옆 칸 섞은 안 · 시안: 개발/프로토타입/같이 공부하기 방 · 사람 많을 때 3안 시안.html ?v=4) ──
+   두 칸(PC · 태블릿 가로 1000~): 왼쪽 큰 타이머(붙어 있음) | 오른쪽 탭 (같이 공부 · 채팅)
+   위아래(태블릿 세로 · 휴대폰): 타이머 위 · 아래는 탭 넷 (같이 공부 · 채팅 · 할 일 · 지난 7일)
+   같이 공부 = 과목 나눔 막대 · 거르기 칩 · 이름표 찾기 · 60자리씩 쪽 · 자리(번호 · 얼굴 · 오늘 시간 · 아래 줄 = 과목 색) ↔ 목록 */
+.r2{min-height:100%;background:#18171D}
+.r2 .rtop{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px 0 10px;background:#18171D;border-bottom:1px solid #26252C;color:#fff}
+.r2 .rtop>a{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.r2 .rtop .h3{color:#fff;min-width:0;flex:0 1 auto}
+.rlive{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;background:#222128;border:1px solid #2E2D36;color:#D4D5DB;font-size:var(--f2);white-space:nowrap;flex:none}
+.rlive b{color:#fff}
+.rhx{color:#8D8E99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.r2 .rgrid{display:block;margin:0;gap:0}
+.r2 .rmain{padding:16px 20px 4px}
+.r2 .rside{padding-bottom:88px} /* 맨 아래 '맨 위로'(아래 24px · 높이 44px)가 내용을 덮지 않게 */
+.r2 .rtoday{justify-content:center;text-align:center}
+.r2 .rtoday b{font-size:var(--d1);letter-spacing:-.5px}
+.r2 .rcheer{margin-top:14px}
+/* 탭 */
+.rtabs{position:sticky;top:60px;z-index:5;display:flex;gap:2px;padding:6px 12px 0;background:#18171D;border-bottom:1px solid #26252C}
+.rtabs a{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:46px;color:#8D8E99;font-weight:600;font-size:var(--f3);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.rtabs a .lc{width:16px;height:16px}
+.rtabs a b{font-weight:700}
+.rtabs a.on{color:#fff;border-bottom-color:#fff}
+.rtabs a.new::after{content:'';width:7px;height:7px;border-radius:50%;background:#FF8DB1;flex:none} /* 채팅 탭을 안 보는 동안 새 채팅 */
+.rbody{padding:14px 20px 0}
+.rbody>.chatbox,.rbody>.chatoff,.rbody>.rtodo{margin-top:0}
+/* 이름표 찾기 · 자리 ↔ 목록 */
+.rtool{display:flex;gap:8px;align-items:center}
+.rfind{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:42px;padding:0 4px 0 12px;border-radius:12px;background:#222128;border:1px solid #2E2D36;color:#8D8E99;cursor:text}
+.rfind:focus-within{border-color:#6C6B76}
+.rfind .lc{width:16px;height:16px;flex:none}
+.rfind input{flex:1;min-width:0;height:100%;border:0;background:none;color:#fff;font:inherit;font-size:var(--f3);outline:none}
+.rfind input::placeholder{color:#8D8E99}
+.rfind a{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;color:#A9AAB4;flex:none}
+.rvt{display:flex;flex:none;background:#222128;border:1px solid #2E2D36;border-radius:12px;padding:3px}
+.rvt a{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:9px;color:#A9AAB4;font-size:var(--f2);font-weight:600}
+.rvt a .lc{width:15px;height:15px}
+.rvt a.on{background:#fff;color:var(--ink)}
+/* 과목 나눔 막대 · 거르기 칩 · 쪽 */
+.rsbar{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;margin-top:14px}
+.rsbar i{display:block;min-width:2px}
+.rfchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rfc{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#222128;border:1px solid #2E2D36;color:#D4D5DB;font-size:var(--f2);white-space:nowrap;flex:none}
+.rfc b{color:#fff;font-weight:700}
+.rfc i{width:8px;height:8px;border-radius:2px;flex:none}
+.rfc .lc{width:14px;height:14px;color:#8DB8FF}
+.rfc.on{background:#fff;border-color:#fff;color:var(--ink)}
+.rfc.on b{color:var(--ink)}
+.rpages{display:flex;gap:2px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.rpages::-webkit-scrollbar{display:none}
+.rpages a{flex:none;height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:8px;font-size:var(--f2);color:#8D8E99;font-weight:600}
+.rpages a.on{background:#2A2930;color:#fff}
+/* 자리: 번호 · 얼굴 · 오늘 시간 · 아래 줄 = 과목 색 (과목 글자는 화면 읽기 프로그램에) */
+.sroom.r2 .seats.rseats{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px;margin-top:12px}
+.r2 .rseats .seat{aspect-ratio:auto;padding:17px 0 12px;gap:4px;border-radius:12px;background:#222128;border:1px solid #2E2D36;color:#A9AAB4}
+.r2 .seat.on::after{top:auto;left:12px;right:12px;bottom:5px;width:auto;height:3px;border-radius:2px;background:var(--c)}
+.r2 .seats.dark .seat.me{border:2px solid #FF8DB1;background:#2A1F27}
+.r2 .sno{position:absolute;left:6px;top:3px;font-size:9.5px;line-height:1.3;color:#8D8E99}
+.r2 .schat{position:absolute;top:6px;right:6px;left:auto;width:6px;height:6px;border-radius:50%;background:#8DB8FF}
+.r2 .ssub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.r2 .stm{font-size:var(--f1);line-height:1.2;color:#A9AAB4}
+.r2 .seat.me .stm{color:#FF8DB1;font-weight:700}
+.rhint{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;color:#8D8E99}
+.rhint span{display:inline-flex;align-items:center;gap:6px}
+.rhint .hb{display:inline-block;width:14px;height:3px;border-radius:2px;background:#9B7BEA}
+.rhint .hd{width:6px;height:6px;border-radius:50%;background:#8DB8FF}
+/* 목록 */
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));column-gap:8px;margin-top:10px}
+.prow{display:flex;align-items:center;gap:11px;min-width:0;padding:7px 8px;border-radius:12px}
+.prow b{display:block;font-size:var(--f3);font-weight:600;color:#fff}
+.prow .m{display:flex;align-items:center;gap:5px;font-size:var(--f1);color:#A9AAB4;white-space:nowrap;overflow:hidden}
+.prow .m i{width:7px;height:7px;border-radius:2px;flex:none}
+.prow .m .lc{width:14px;height:14px;color:#8DB8FF;flex:none}
+.prow.me{background:#2A1F27}
+.prow.me b{color:#FF8DB1}
+.pcb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#FF8DB1;background:rgba(255,141,177,.08);flex:none}
+.pcb .lc{width:18px;height:18px}
+.rnone{margin-top:14px;padding:18px;border:1px dashed #3A3943;border-radius:14px;text-align:center;color:#A9AAB4;font-size:var(--f3)}
+.chwho{gap:12px}
+.chwho .xs{display:block}
+/* 두 칸: PC · 태블릿 가로 */
+.r2.two .rgrid{display:grid;grid-template-columns:minmax(360px,1fr) minmax(0,780px);align-items:start}
+.r2.two .rmain{position:sticky;top:60px;max-height:calc(100dvh - 60px);overflow-y:auto;overscroll-behavior:contain;padding:24px 32px 32px;border-right:1px solid #26252C}
+.r2.two .rmain>*{max-width:440px;margin-left:auto;margin-right:auto}
+.r2.two .rclk .bigring{width:248px;height:248px}
+.r2.two .rclk .bigring b{font-size:54px}
+.r2.two .rside{min-height:calc(100dvh - 60px);background:#1B1A20;padding-bottom:48px}
+.r2.two .rtabs{background:#1B1A20}
+.r2.two .chatlist{height:calc(100dvh - 330px);min-height:260px}
+.r2.two .rmain .rtodo{margin-top:12px}
+.phone .r2.two .rgrid{grid-template-columns:400px minmax(0,1fr)}
+.phone .r2.two .rmain{padding:18px 22px 24px}
+.phone .r2.two .rmain>*{max-width:none}
+.phone .r2.two .rclk .bigring{width:200px;height:200px}
+.phone .r2.two .rclk .bigring b{font-size:44px}
+.phone .r2.two .rsub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.phone .r2.two .rsub .chip{justify-content:center;margin:0}
+.r2 .rinfo .rbtns:has(>:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}
+.r2 .rinfo .rbtns:has(>:nth-child(3)) .btn{padding:0 6px;gap:4px;min-width:0}
+.r2:not(.two) .rinfo .rbtns:has(>:nth-child(3)){max-width:420px}
+/* 위아래 · 태블릿 세로 (600 이상): 링 옆에 오늘 · 단추 · 목표 */
+@media (min-width:600px){
+  .r2:not(.two) .rmain{padding:16px 24px 4px}
+  .r2:not(.two) .rsub{justify-content:flex-start}
+  .r2:not(.two) .rclk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;margin-top:14px}
+  .r2:not(.two) .rclk .bigring{margin:0;width:184px;height:184px}
+  .r2:not(.two) .rinfo .rtoday{margin-top:0;justify-content:flex-start;text-align:left}
+  .r2:not(.two) .rinfo .rbtns{justify-content:flex-start!important}
+  .r2:not(.two) .rinfo .rgoal{max-width:none;margin:14px 0 0}
+  .r2:not(.two) .rtabs{padding:6px 16px 0}
+  .r2:not(.two) .rbody{padding:14px 24px 0}
+}
+/* 휴대폰 (600 아래): 가운데 링 · 탭은 글자만 · 칩은 옆으로 밀기 · 자리 한 줄 5개 */
+@media (max-width:599px){
+  .r2 .rtop{gap:8px;padding:0 12px 0 4px}
+  .r2 .rhx{display:none}
+  .r2 .rtop .h3{font-size:var(--f4)}
+  .r2 .rsub{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+  .r2 .rsub::-webkit-scrollbar{display:none}
+  .r2 .rsub .chip{flex:none}
+  .r2 .rinfo .rbtns:has(>:nth-child(3)) .btn{font-size:var(--f2)}
+  .rtabs{padding:4px 6px 0}
+  .rtabs a .lc{display:none}
+  .rtabs a{font-size:var(--f2);gap:4px}
+  .rbody{padding:12px 16px 0}
+  .rvt a span{display:none}
+  .rvt a{padding:0 10px}
+  .rfchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+  .rfchips::-webkit-scrollbar{display:none}
+  .sroom.r2 .seats.rseats{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+  .rlist{grid-template-columns:1fr}
+}
+
+/* ── 12) 운영실 실시간 현황 · 위험 신호 · 비상 스위치 (2026-12-02 · public/ops.js) ── */
+.lvbars{display:flex;align-items:flex-end;gap:2px;height:72px;padding:4px 0;border-bottom:1px solid var(--line)}
+.lvbars i{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:#9DB8F2}
+.lvbars i.l4{background:#F6C344}
+.lvbars i.e5{background:#E2487B}
+.lvgrid{grid-template-columns:1fr 1fr}
+.phone .lvgrid{grid-template-columns:1fr}
+.lvr{display:flex;align-items:center;gap:8px;min-height:40px}
+.lvr code{font:500 var(--f2)/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.lvr b{font-variant-numeric:tabular-nums}
+.lvsw{gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}
+.lvsw:first-of-type{border-top:0}
+.rkr{display:flex;align-items:center;gap:10px;min-height:52px;color:inherit}
+.rkr:hover{background:var(--g)}
+/* 비상 스위치가 켜져 있을 때 사이트 위 안내 (회원 · 손님에게) */
+.pausebar{display:flex;align-items:center;gap:8px;padding:10px 16px;background:#FFF5F8;border-bottom:1px solid #F5B8C9;color:#8E1F4B;font-size:var(--f2);font-weight:600}
+.pausebar .lc{width:16px;height:16px;flex:none}
+.app.night .pausebar{background:#3A1C29;border-color:#5C2A3E;color:#FFC2D5}
+.lvk{grid-template-columns:repeat(4,minmax(0,1fr))} /* 실시간 현황 숫자 여덟 칸: 4 + 4 */
+.phone .lvk{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:600px){.phone .lvk{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.lvbars{justify-content:flex-end} /* 최근이 오른쪽 · 칸이 적어도 막대 한 칸은 28px 까지 */
+.lvbars i{flex:1 1 0;max-width:28px}
+
+/* 13) 같이 공부하기 방 찾기 칸: 지우기(×)는 칸에 글이 있을 때만 (칸을 다시 그리지 않고 CSS 로) */
+.rfind input:placeholder-shown+a{display:none}
+/* 찾는 칸(type=search)의 지우기 ×: 브라우저 기본 파란 × 대신 사이트 회색 × · 누르는 곳 24px */
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin:0 -6px 0 8px;background:#8D8E99;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/15px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/15px no-repeat;cursor:pointer}
+/* 숫자 칸(KPI) 아래 설명: 한 줄에서 '…'로 숨기지 않고 두 줄까지 (운영진이 숫자의 뜻을 다 읽게) */
+.kpi em{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-wrap:pretty}
+/* 휴대폰 두 칸 틀: 칸이 홀수면 마지막 칸이 한 줄을 다 써요 (오른쪽이 비지 않게 · 숫자 칸 · 공부 바로 가기) */
+@media (max-width:599px){:is(.kpis,.kgrid2,.slinks)>:last-child:nth-child(odd){grid-column:1/-1}}
+/* 카드 머리: 제목은 꺾이지 않고 오른쪽 설명이 줄어요 ('최근 10분 / 요청'처럼 제목이 두 줄로 꺾이던 것) */
+.ach>b:first-child{flex-shrink:0}
+/* 태블릿(/m · 700px~) 운영실 두 칸 표: 보이는 줄이 홀수면 마지막 줄이 한 줄을 다 써요 ('없어요' 한 줄이 왼쪽 반만 차지하던 것 · 머리 줄 .th 는 숨겨져 있어서 빼고 세요) */
+@media (min-width:700px){.phone .app.adm .tbl:not(.stt)>.tr:not(.th):last-child:nth-child(odd of .tr:not(.th)){grid-column:1/-1}}
+/* 공부 바로 가기 9개: 태블릿 · PC 는 3 × 3 (폭 따라 4 · 5 · 6칸이면 마지막 줄에 빈칸이 1~3개 남았어요) */
+@media (min-width:600px){.app .slinks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 공감 스티커 다섯 개: 휴대폰에서도 한 줄로 (4개 + 1개로 꺾이던 것) — 칸을 똑같이 나누고 방울 위 · 글자 아래 · 360px 에서도 칸마다 60px 넘게 */
+@media (max-width:599px){
+  .stks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .stks .stk{flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:8px 2px 7px;font-size:var(--f2);line-height:1.2;white-space:nowrap}
+}
