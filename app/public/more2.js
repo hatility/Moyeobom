@@ -1,7 +1,7 @@
 // 모여봄 0.1.0 — 일곱째 묶음에서 더한 쪽 · 판 · 동작 (more.js 가 불러서 MORE 에 합쳐요)
 // 안전: 사람이 쓴 글은 모두 esc() 를 거쳐 넣어요.
 /* global ic, qrSvg */
-import { sayErr, esc, lsGet, lsSet, lsDel, LS, api, POST, DEL, PUT, S, isStaff, W, today, dayLabel, when, until, hm, hm2, clock, AVU, NAME, PILL, KPI, SUBJ, toast, render, reload, refreshMe, loadStudy, todaySec, postRow, ACT, SCREENS as APP, mode, rich, M_ROUTE, touchDev } from './app.js'
+import { sayErr, esc, lsGet, lsSet, lsDel, LS, api, POST, DEL, PUT, S, isStaff, W, today, dayLabel, when, until, hm, hm2, clock, AVU, NAME, PILL, KPI, SUBJ, CC, toast, render, reload, refreshMe, loadStudy, todaySec, postRow, ACT, SCREENS as APP, mode, rich, M_ROUTE, touchDev } from './app.js'
 import { MORE3 } from './more3.js'
 import { OPS } from './ops.js' // 운영실 실시간 현황 · 위험 신호 · 비상 스위치 (2026-12-02)
 import { QPACK, DOCS2, NOTICE_TPL, HIDE_STD, TOPIC_HINT, BOARD_EX, SAY, CASES, GUIDE_PROF, TOPIC_SAY } from './words2.js'
@@ -113,7 +113,7 @@ const SCREENS = {
     const read = d.lessons.filter((l) => rd.includes(l.id)).length
     const all = read >= d.lessons.length
     return { html: `<div class="pad">${top('완주 카드', `#/course/${c.id}`)}
-      ${all ? `<section class="fin ${S.finStyle || 'dark'}" id="fin" style="--fc2:${SUBJ[c.subject] || SUBJ.기타}"><span class="fk">완주</span><b class="ft">${esc(c.title)}</b><span class="fs">${esc(c.subject)} · ${d.lessons.length}강을 모두 읽었어요</span><span class="fn">${S.me ? NAME(S.me) : '모여봄 에듀'} · ${esc(today())}</span><i class="fl">모여봄 에듀</i></section>
+      ${all ? `<section class="fin f-${S.finStyle || 'dark'}" id="fin" style="--fc2:${CC[c.subject] || CC.기타}"><span class="fk">완주</span><b class="ft">${esc(c.title)}</b><span class="fs">${esc(c.subject)} · ${d.lessons.length}강을 모두 읽었어요</span><span class="fn">${S.me ? NAME(S.me) : '모여봄 에듀'} · ${esc(today())}</span><i class="fl">모여봄 에듀</i></section>
         <div class="chips mt12" role="radiogroup" aria-label="카드 꾸밈" style="margin-bottom:0;justify-content:center">${[['dark', '어둡게'], ['light', '밝게'], ['subj', '과목 색']].map(([v, t]) => `<a class="chip${(S.finStyle || 'dark') === v ? ' on' : ''}" data-act="finStyle" data-v="${v}" role="radio" aria-checked="${(S.finStyle || 'dark') === v}">${t}</a>`).join('')}</div><div class="row mt12" style="gap:8px"><button class="btn f1" data-act="doneSave" data-v="${c.id}">${ic('download')} 사진으로 저장</button><a class="btn gh f1" href="#/write">${ic('pen-line')} 인증 글 쓰기</a></div><p class="xs mt8">카드는 이 기기에서만 만들어요. 서버에 남지 않아요.</p>`
     : emptyBox('flag', `${d.lessons.length}강 가운데 ${read}강을 읽었어요`, '모든 강을 끝까지 읽으면 완주 카드가 생겨요.', `<a class="btn mt16" href="#/course/${c.id}">이어서 읽기</a>`)}</div>` }
   } },
@@ -336,11 +336,13 @@ const ACTS = {
     cv.height = 1080
     const g = cv.getContext('2d')
     const fst = S.finStyle || 'dark'
-    const fg = fst === 'dark' ? '#fff' : '#17161C'
-    const fsub = fst === 'dark' ? '#C9C7D1' : fst === 'light' ? '#646A77' : 'rgba(23,22,28,.78)'
-    g.fillStyle = fst === 'light' ? '#FFFFFF' : fst === 'subj' ? (SUBJ[d.course.subject] || SUBJ.기타) : '#17161C'
+    const cc = CC[d.course.subject] || CC.기타 // 에듀의 강의 색(표지 · 강의 머리)과 같은 색표 — 공부방 과목 색(SUBJ)은 과목도 색도 달라요 (12-04)
+    const fg = fst === 'light' ? '#17161C' : '#fff'
+    const fsub = fst === 'dark' ? '#C9C7D1' : fst === 'light' ? '#646A77' : '#fff'
+    g.fillStyle = fst === 'light' ? '#FFFFFF' : fst === 'subj' ? cc : '#17161C'
     g.fillRect(0, 0, 1080, 1080)
-    g.fillStyle = fst === 'subj' ? '#17161C' : SUBJ[d.course.subject] || SUBJ.기타
+    if (fst === 'subj') { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 1080, 1080) } // 강의 머리와 같은 검은 막 — 흰 글자가 어느 과목에서나 4.5:1 넘게
+    g.fillStyle = fst === 'subj' ? 'rgba(255,255,255,.92)' : cc
     g.fillRect(0, 0, 1080, 28)
     g.fillStyle = fg
     g.font = '600 44px "IBM Plex Sans KR", sans-serif'

@@ -353,7 +353,7 @@ const HELP = [
   ['안전 · 신고', [
     ['신고하면 어떻게 돼요?', '운영진이 24시간 안에 봐요. 누가 신고했는지는 쓴 사람에게 알리지 않아요. 처리 결과는 알림과 나 → 내 신고에서 볼 수 있어요.'],
     ['보기 싫은 사람이 있어요', '글이나 댓글의 메뉴에서 안 보기를 누르면 그 사람의 글이 내게 보이지 않아요. 설정 → 안전에서 다시 볼 수 있어요.'],
-    ['1:1 쪽지는 없나요?', '없어요. 청소년 보호를 위해 일부러 만들지 않았어요. 운영진에게만 하고 싶은 말은 글쓰기의 운영진에게만 보내기를 써요.'],
+    ['1:1 쪽지는 없나요?', '없어요. 청소년 보호를 위해 일부러 만들지 않았어요. 운영진에게만 하고 싶은 말은 글쓰기 맨 아래 운영진에게만 보내기를 써요. 답이 필요하면 운영진이 알림으로 한 번 보내요.'],
     ['지금 많이 힘들어요', '혼자 견디지 않아도 돼요. 1388 청소년 상담(전화 · 문자 · 카톡, 24시간)과 109 자살 예방 상담(24시간)이 바로 이야기를 들어 줘요.'],
   ]],
   ['공부 도구 · 계정 지키기', [
@@ -445,7 +445,7 @@ const SCREENS = {
     <div class="note pk mt16">힘들 땐 혼자 견디지 않아도 돼요 · 1388 청소년 상담 · 109 자살 예방 상담 (24시간) · <a class="lnk" href="#/youth/help">도움받을 곳 더 보기</a></div>
     <div class="row mt12" style="gap:8px;flex-wrap:wrap"><a class="btn sm gh" href="#/hello">${ic('compass')} 처음 온 사람 안내</a><a class="btn sm gh" href="#/news">${ic('newspaper')} 바뀐 점</a><a class="btn sm gh" href="#/rules">${ic('scroll-text')} 이용 규칙</a></div>
     <div class="phone-only mt16">${docsFoot()}</div></div>`,
-    cards: `<div class="wg"><h3>${ic('life-buoy')} 여기 없는 건</h3><div class="t" style="line-height:1.8">글쓰기의 <b>운영진에게만 보내기</b>로 물어봐요. 다른 사람에게는 보이지 않아요.</div>${S.me ? '<a class="btn sm wide mt8" href="#/write">글쓰기로 가기</a>' : ''}</div>` }) },
+    cards: `<div class="wg"><h3>${ic('life-buoy')} 여기 없는 건</h3><div class="t" style="line-height:1.8">글쓰기 맨 아래 <b>운영진에게만 보내기</b>로 물어봐요. 다른 사람에게는 보이지 않고, 답은 알림으로 와요.</div>${S.me ? '<a class="btn sm wide mt8" href="#/write">글쓰기로 가기</a>' : ''}</div>` }) },
   // 바뀐 점 (누구나)
   news: { title: '바뀐 점', nav: '홈', view: () => ({ html: `<div class="pad">
     ${top('바뀐 점')}

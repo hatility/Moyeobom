@@ -1049,6 +1049,8 @@ const SCREENS = {
     const title = gEdit ? '손님 글 고치기' : d.id ? '이야기 고치기' : guest ? '손님으로 쓰기' : d.meet ? '모임에 쓰기' : '새 이야기'
     const fold = MODE === 'phone' && !S.wopen && !d.meet // 휴대폰: #주제 · 말머리를 한 줄로 접어 두고 누르면 펴요
     const nDraft = S.me && !editing ? drafts().length : 0
+    // 운영진에게만 보내기: 회원 · 새 글이면 늘 — 도움말 · 이용약관 · 처리방침이 말하는 길이에요 (전에는 힘든 낱말 판에만 있었어요 · 12-04) · 쉬는 중에도 열려 있어요
+    const toStaff = S.me && !editing ? `<a class="li mt8 wstaff" data-act="postStaff">${ic('lock')}<span class="f1 t">운영진에게만 보내기<div class="xs">글은 올라가지 않고 운영진만 봐요 · 답은 알림으로 와요${d.poll || imgs.length ? ' · 사진 · 투표는 빠져요' : ''}</div></span>${ic('chevron-right')}</a>` : ''
     return { title, html: `<div class="pad">
       <div class="top"><a data-act="back" aria-label="닫기">${ic('x')}</a><b class="h3">${title}</b><span class="sp"></span>${nDraft ? `<a class="btn sm gh wdr" data-sheet="drafts" aria-label="초안함 ${nDraft}개" title="초안함">${ic('archive')} ${nDraft}</a>` : ''}<button class="btn sm" data-act="post"${S.me?.status === 'suspended' || S.upl ? ' disabled' : ''}>${editing ? '고치기' : '올리기'}</button></div>
       ${suspendedBox()}
@@ -1058,7 +1060,7 @@ const SCREENS = {
       <input class="in" data-bind="draft.title" maxlength="60" placeholder="제목" value="${esc(d.title)}">
       ${tools}${body}
       ${adds}${photos}${poll}${pw}
-      <div class="note mt12">${editing ? "고치면 글에 '고침'이 붙어요 · " : ''}${d.hasPoll ? '투표 보기는 고칠 수 없어요 · ' : ''}${d.hasImages ? '사진은 고칠 수 없어요 · ' : ''}연락처 · 학교와 반 · 사는 곳 · 단톡방 링크는 올릴 수 없어요. 올리기 전에 모여봄이 한 번 더 살펴봐요</div></div>`,
+      <div class="note mt12">${editing ? "고치면 글에 '고침'이 붙어요 · " : ''}${d.hasPoll ? '투표 보기는 고칠 수 없어요 · ' : ''}${d.hasImages ? '사진은 고칠 수 없어요 · ' : ''}연락처 · 학교와 반 · 사는 곳 · 단톡방 링크는 올릴 수 없어요. 올리기 전에 모여봄이 한 번 더 살펴봐요</div>${toStaff}</div>`,
       rail: `<h3>올리기 전에</h3><div class="t" style="line-height:1.9">${ic('check')} 나와 친구 정보는 빼요<br>${ic('check')} 글은 비판해도 사람은 공격하지 않기<br>${ic('check')} 남의 글 · 사진은 출처를</div><h4 class="mt24">글 꾸미기</h4><div class="mdhelp">${[['/', '줄 맨 앞에서 메뉴'], ['**굵게**', '<b>굵게</b>'], ['==형광펜==', '<span class="hl-y">형광펜</span>'], ['~~취소선~~', '<s>취소선</s>'], ['## 제목', '<b>제목</b>'], ['- 목록', '• 목록'], ['> 인용', '인용 상자']].map(([a, b]) => `<div><span class="ic2">${esc(a)}</span><span>${b}</span></div>`).join('')}</div><h4 class="mt24">말머리</h4><div class="t" style="line-height:1.9">${S.config.tags.map((x) => TG(x)).join(' ')}<br><span class="xs">질문은 답을 받고 싶을 때 · 인증은 공부 · 운동 기록</span></div>` }
   } },
   topics: { title: '주제', tab: '주제', nav: '주제', load: async () => { S.data.topics = await api('/api/topics') }, view: () => ({ html: `<div class="pad wpad tpad">
@@ -1512,12 +1514,12 @@ const SCREENS = {
     S.data.notes = await api('/api/notes')
   }, view: () => {
     const L = S.data.notes.list
-    const G = { '댓글 · 답': ['comment', 'answer'], 키워드: ['keyword'], 모임: ['meet'], 에듀: ['edu'], 운영진: ['report', 'mod', 'staff', 'risk'] }
+    const G = { '댓글 · 답': ['comment', 'answer'], 키워드: ['keyword'], 모임: ['meet'], 에듀: ['edu'], 운영진: ['report', 'mod', 'staff', 'risk', 'reply'] }
     const groups = ['전체', ...Object.keys(G).filter((g) => L.some((n) => G[g].includes(n.kind)))]
     const cur = groups.includes(S.nkind) ? S.nkind : '전체'
     const list = cur === '전체' ? L : L.filter((n) => G[cur].includes(n.kind))
     const unread = L.filter((n) => !n.read).length
-    const IC = { comment: 'message-circle', answer: 'badge-check', keyword: 'tag', report: 'shield-check', mod: 'shield', help: 'heart-handshake', risk: 'siren', staff: 'key-round', hello: 'hand', edu: 'graduation-cap', meet: 'users-round', study: 'alarm-clock', safe: 'lock-keyhole' }
+    const IC = { comment: 'message-circle', answer: 'badge-check', keyword: 'tag', report: 'shield-check', mod: 'shield', help: 'heart-handshake', risk: 'siren', staff: 'key-round', reply: 'message-square-reply', hello: 'hand', edu: 'graduation-cap', meet: 'users-round', study: 'alarm-clock', safe: 'lock-keyhole' }
     return { html: `<div class="pad">
     <div class="top"><a data-act="back" aria-label="뒤로">${ic('arrow-left')}</a><b class="h3">알림</b>${unread ? `<span class="xs">안 읽음 ${unread}</span>` : ''}<span class="sp"></span>${unread ? `<a class="btn sm gh" data-act="notesRead">${ic('check-check')} 모두 읽음</a>` : ''}</div>
     ${groups.length > 2 ? `<div class="chips nkinds" role="radiogroup" aria-label="알림 종류">${groups.map((g) => `<a class="chip${cur === g ? ' on' : ''}" data-act="nkind" data-v="${g}" role="radio" aria-checked="${cur === g}">${g}</a>`).join('')}</div>` : ''}
@@ -1646,8 +1648,8 @@ const SCREENS = {
       </div></div></div>` }
   } },
   'admin.messages': { title: '운영진에게만', layout: 'admin', nav: '운영진에게만', load: async () => { S.data.msgs = await api('/api/admin/messages') }, view: () => ({ html: `<div class="apad">
-    <div class="ahead"><div><h2>운영진에게만 보낸 글</h2><p class="s mt4">힘든 마음을 글로 올리지 않고 운영진에게만 보낸 것이에요. 따로 연락하지 않고, 1388 안내로 연결해요</p></div></div>
-    ${S.data.msgs.list.map((m) => `<div class="acard mt8"><div class="row">${AVU(m.author, 30)}<b class="t">${esc(m.author.name)}</b><span class="xs">${when(m.createdAt)}</span><span class="sp">${PILL(m.status === 'open' ? '처리 전' : '끝', m.status === 'open' ? 'r' : 'g')}</span></div><div class="h3 mt8">${esc(m.title)}</div><div class="t mt4" style="white-space:pre-wrap">${esc(m.body)}</div>${m.status === 'open' ? `<div class="row mt12">${m.userId ? `<a class="btn sm gh" data-act="aHelp" data-v="${m.userId}">${ic('heart-handshake')} 1388 안내 보내기</a>` : ''}<a class="btn sm" data-act="aMsgDone" data-v="${m.id}">처리 끝</a></div>` : ''}</div>`).join('') || '<div class="xs">보낸 글이 없어요</div>'}</div>` }) },
+    <div class="ahead"><div><h2>운영진에게만 보낸 글</h2><p class="s mt4">글쓰기에서 다른 사람에게는 안 보이게 운영진에게만 보낸 것이에요. 답은 보낸 사람의 알림으로 한 번 가요(대화는 이어지지 않아요) · 힘든 글은 1388 안내로 이어 줘요</p></div></div>
+    ${S.data.msgs.list.map((m) => `<div class="acard mt8"><div class="row">${AVU(m.author, 30)}<b class="t">${esc(m.author.name)}</b><span class="xs">${when(m.createdAt)}</span><span class="sp">${m.crisis ? PILL('힘든 글', 'r') : ''}${PILL(m.status === 'open' ? '처리 전' : '끝', m.status === 'open' ? 'y' : 'g')}</span></div><div class="h3 mt8">${esc(m.title)}</div><div class="t mt4" style="white-space:pre-wrap">${esc(m.body)}</div>${m.reply ? `<div class="note mt12 mreply"><div class="xs">${ic('message-square-reply')} 보낸 답 · ${esc(m.replyBy || '')} · ${when(m.replyAt)}</div><div class="t mt4" style="white-space:pre-wrap">${esc(m.reply)}</div></div>` : ''}${(!m.reply && m.userId) || m.status === 'open' ? `<div class="row mt12" style="gap:8px;flex-wrap:wrap">${!m.reply && m.userId ? `<a class="btn sm" data-sheet="msgReply" data-v="${m.id}">${ic('message-square-reply')} 답 보내기</a>` : ''}${m.crisis && m.userId && m.status === 'open' ? `<a class="btn sm gh" data-act="aHelp" data-v="${m.userId}">${ic('heart-handshake')} 1388 안내 보내기</a>` : ''}${m.status === 'open' ? `<a class="btn sm gh" data-act="aMsgDone" data-v="${m.id}">처리 끝</a>` : ''}</div>` : ''}</div>`).join('') || '<div class="xs">보낸 글이 없어요</div>'}</div>` }) },
   'admin.pending': { title: '확인 기다림', layout: 'admin', nav: '확인 기다림', load: async () => { S.data.pend = await api('/api/admin/pending'); loadSummary().catch(() => {}) }, view: () => ({ html: `<div class="apad"><div class="ahead"><div><h2>확인 기다림</h2><p class="s mt4">요청한 사람이 아닌 다른 운영진이 확인해야 적용돼요. 영구히 막기는 운영 책임자가 요청하거나 확인해요</p></div></div><div class="acard">${pendingList(S.data.pend) || '<div class="xs">기다리는 확인이 없어요</div>'}</div></div>` }) },
   'admin.members': { title: '회원', layout: 'admin', nav: '회원', load: async () => { S.data.mem = await api(`/api/admin/members?${new URLSearchParams({ q: S.form.q || '', filter: S.memberFilter })}`) }, view: () => ({ html: `<div class="apad">
     <div class="ahead"><div><h2>회원 <span class="xs tn">${(S.data.mem.total ?? S.data.mem.list.length).toLocaleString()}명</span></h2><p class="s mt4">이름표로만 찾아요 · 아이디와 태어난 해와 달은 보이지 않아요</p></div></div>
@@ -1798,7 +1800,7 @@ const SCREENS = {
 // 운영 기록의 대상 · 까닭 한 줄: 켜고 끄기 대상(영어 열쇠)은 우리말 이름으로, 빈 것은 빼고 ' · ' 로 이어요
 const TOGGLE_KO = { uploads: '사진 올리기', guest_write: '손님 글쓰기', guest_review: '손님 첫 글 확인' }
 const auditWhat = (...xs) => xs.map((x) => TOGGLE_KO[x] || x).filter(Boolean).map(esc).join(' · ')
-const ACTION = { groom: '낱말 규칙 바꿈', 'staff-note': '회원 메모 남김', 'staff-note-off': '회원 메모 지움', 'stats-csv': '운영 통계 CSV 내려받기', '2fa': 'OTP 앱 연결', '2fa-reset': 'OTP 연결 지우기', 'backup-get': '백업 내려받기', law: '수사기관 요청 적기', 'law-ok': '수사기관 요청 확인', 'law-sent': '수사기관 요청 내보냄', 'law-no': '수사기관 요청 거절', docs: '약관 · 처리방침 주소', season: '시즌 열기 · 고치기', 'season-off': '시즌 끝내기', 'appeal-ok': '다시 봐 달라는 요청 받아들임', 'appeal-no': '다시 봐 달라는 요청 그대로 둠', pin: '공지 고정', unpin: '공지 고정 풀기', 'name-request': '실명 보기 요청', 'name-approve': '실명 보기 확인', 'name-view': '실명 봄', 'edu-ok': '강의자 인정', 'edu-no': '강의자 신청 거절', 'edu-off': '강의자 인정 거둠', eduq: '강의 질문 받기', hide: '숨김', restore: '되돌림', dismiss: '문제 없음', 'flag-ok': '힘든 글 살펴봄', 'message-done': '운영진에게만 처리 끝', help: '1388 안내', warn: '경고', 'suspend-request': '쉬게 하기 요청', 'suspend-confirm': '쉬게 하기 확인', 'ban-request': '영구히 막기 요청', 'ban-confirm': '영구히 막기 확인', 'action-cancel': '요청 취소', lift: '막기 풀기', rename: '이름표 다시 뽑기', role: '권한 바꿈', 'ip-request': 'IP 보기 요청', 'ip-approve': 'IP 보기 확인', 'ip-view': 'IP 봄', question: '질문 예약', notice: '공지 걸기', 'notice-off': '공지 내리기', backup: '백업', 'meet-ok': '모임 열기', 'meet-no': '모임 안 열기', 'meet-close': '모임 닫기', 'meet-handover': '모임 대표 넘기기', 'org-new': '소속 만들기', 'org-on': '소속 켜기', 'org-off': '소속 끄기', 'qsuggest-day': '제안 질문 예약', 'qsuggest-pool': '제안 질문을 목록에', 'qsuggest-no': '제안 질문 고르지 않음', toggle: '켜고 끄기', ytlist: '유튜브 플리 바꿈', ipban: '손님 IP 막기', 'media-lock': '불법 촬영물 잠금' }
+const ACTION = { 'message-reply': '운영진에게만 답 보냄', groom: '낱말 규칙 바꿈', 'staff-note': '회원 메모 남김', 'staff-note-off': '회원 메모 지움', 'stats-csv': '운영 통계 CSV 내려받기', '2fa': 'OTP 앱 연결', '2fa-reset': 'OTP 연결 지우기', 'backup-get': '백업 내려받기', law: '수사기관 요청 적기', 'law-ok': '수사기관 요청 확인', 'law-sent': '수사기관 요청 내보냄', 'law-no': '수사기관 요청 거절', docs: '약관 · 처리방침 주소', season: '시즌 열기 · 고치기', 'season-off': '시즌 끝내기', 'appeal-ok': '다시 봐 달라는 요청 받아들임', 'appeal-no': '다시 봐 달라는 요청 그대로 둠', pin: '공지 고정', unpin: '공지 고정 풀기', 'name-request': '실명 보기 요청', 'name-approve': '실명 보기 확인', 'name-view': '실명 봄', 'edu-ok': '강의자 인정', 'edu-no': '강의자 신청 거절', 'edu-off': '강의자 인정 거둠', eduq: '강의 질문 받기', hide: '숨김', restore: '되돌림', dismiss: '문제 없음', 'flag-ok': '힘든 글 살펴봄', 'message-done': '운영진에게만 처리 끝', help: '1388 안내', warn: '경고', 'suspend-request': '쉬게 하기 요청', 'suspend-confirm': '쉬게 하기 확인', 'ban-request': '영구히 막기 요청', 'ban-confirm': '영구히 막기 확인', 'action-cancel': '요청 취소', lift: '막기 풀기', rename: '이름표 다시 뽑기', role: '권한 바꿈', 'ip-request': 'IP 보기 요청', 'ip-approve': 'IP 보기 확인', 'ip-view': 'IP 봄', question: '질문 예약', notice: '공지 걸기', 'notice-off': '공지 내리기', backup: '백업', 'meet-ok': '모임 열기', 'meet-no': '모임 안 열기', 'meet-close': '모임 닫기', 'meet-handover': '모임 대표 넘기기', 'org-new': '소속 만들기', 'org-on': '소속 켜기', 'org-off': '소속 끄기', 'qsuggest-day': '제안 질문 예약', 'qsuggest-pool': '제안 질문을 목록에', 'qsuggest-no': '제안 질문 고르지 않음', toggle: '켜고 끄기', ytlist: '유튜브 플리 바꿈', ipban: '손님 IP 막기', 'media-lock': '불법 촬영물 잠금' }
 const TCOLOR = (t) => ({ '#공부': '#4F86F0', '#게임': '#E0A800', '#그림': '#9B7BEA', '#음악': '#E2487B', '#운동': '#3FAF6E', '#고민': '#F08A5D' })[t] || boardColor(t) || '#9A9CA6'
 function pendingList(p) {
   return [
@@ -2008,6 +2010,11 @@ const SHEETS = {
     const d = String(S.arg).split('|')[1]
     const t = { ok: ['확인하기', '요청서 원본 · 요청한 곳 · 요청한 범위를 확인했나요? 메모는 적지 않아도 돼요', '확인했어요'], sent: ['내보낸 것 적기', '무엇을 · 어떻게 내보냈는지 적어요 (예: 글 1개의 쓴 시각과 IP · 공문으로 회신)', '적기'], no: ['거절로 닫기', '왜 내보내지 않는지 적어요 (예: 영장 없는 요청)', '거절로 닫기'] }[d]
     return `<b class="h2">${t[0]}</b><div class="xs mt4">${t[1]}</div><textarea class="in mt12" rows="3" maxlength="300" data-bind="form.lmemo" placeholder="${d === 'ok' ? '메모 (적지 않아도 돼요)' : '적어 주세요'}">${esc(S.form.lmemo || '')}</textarea><button class="btn wide mt16" data-act="lawDo">${t[2]}</button><button class="btn wide gh mt8" data-act="close">그만두기</button>`
+  },
+  // 운영진에게만 보낸 글에 답: 보낸 사람의 알림으로 한 번 (12-04)
+  msgReply: () => {
+    const m = S.data.msgs?.list.find((x) => String(x.id) === String(S.arg))
+    return `<b class="h2">답 보내기</b>${m ? `<div class="xs mt4 ell">'${esc(m.title)}' · ${esc(m.author.name)}</div>` : ''}<div class="note mt12">보낸 사람의 알림으로 한 번 가요 · 대화는 이어지지 않아요 · 답은 한 번만 보낼 수 있어요</div><textarea class="in mt12" rows="5" maxlength="500" data-bind="form.mreply" aria-label="답" placeholder="답을 적어 주세요 · 500자까지">${esc(S.form.mreply || '')}</textarea><button class="btn wide mt12" data-act="aMsgReply">${ic('send')} 보내기</button>`
   },
   bulkHide: () => `<b class="h2">고른 ${Object.keys(S.pick || {}).length}개 숨기기</b><div class="xs mt4">쓴 사람과 신고한 사람에게 이유를 알려요 · 하나하나 기록에 남아요</div><div class="chips wrap mt12" style="margin-bottom:0">${['도배', '광고', '욕설 · 괴롭힘', '개인정보'].map((x) => `<a class="chip${S.form.why === x ? ' on' : ''}" data-act="pick" data-v="form.why|${x}">${x}</a>`).join('')}</div><input class="in mt8" data-bind="form.why" maxlength="60" placeholder="이유 (60자)" value="${esc(S.form.why || '')}" aria-label="숨기는 이유"><button class="btn wide mt16" data-act="repBulk" data-v="hide">숨기기</button><button class="btn wide gh mt8" data-act="close">그만두기</button>`,
   check: () => `<b class="h2">올리기 전에 확인해요</b><div class="xs mt4">모여봄이 한 번 더 살펴봐요 · 사람이 아니라 자동이에요</div>${(S.form.found || []).map((f) => `<div class="li" style="color:#B45309">${ic('triangle-alert')}<span class="f1 t">${josa(esc(f.label), '이', '가')} 보여요<div class="xs">"${esc(f.sample)}" · 밖에서 따로 연락하는 일로 이어질 수 있어요</div></span></div>`).join('')}<button class="btn wide mt16" data-act="close">빼고 다시 쓸게요</button>`,
@@ -2464,7 +2471,7 @@ const ACT = {
       }
       const r = !S.me
         ? await POST('/api/guest/posts', { topic: d.topic, tag: d.tag, title: d.title, body: d.body, password: d.password || '', age: !!d.age, mode: m, groomOk: ok })
-        : await POST('/api/posts', { topic: d.topic, tag: d.tag, title: d.title, body: d.body, meetId: d.meet?.id, poll: d.poll ? { options: d.poll.options.map((x) => String(x || '').trim()).filter(Boolean), days: Number(d.poll.days) || 3 } : undefined, images: d.images?.length ? d.images : undefined, imageAlts: d.images?.length ? d.alts : undefined, mode: m, groomOk: ok })
+        : await POST('/api/posts', { topic: d.topic, tag: d.tag, title: d.title, body: d.body, meetId: d.meet?.id, poll: d.poll && m !== 'staff' ? { options: d.poll.options.map((x) => String(x || '').trim()).filter(Boolean), days: Number(d.poll.days) || 3 } : undefined, images: d.images?.length && m !== 'staff' ? d.images : undefined, imageAlts: d.images?.length && m !== 'staff' ? d.alts : undefined, mode: m, groomOk: ok })
       if (r.crisis) {
         S.sheet = 'hard'
         return render()
@@ -2473,7 +2480,7 @@ const ACT = {
       fresh()
       S.sheet = null
       if (r.sent === 'staff') {
-        toast('운영진에게만 보냈어요 · 당번이 먼저 살펴봐요')
+        toast('운영진에게만 보냈어요 · 답은 알림으로 와요')
         return (location.hash = '#/feed')
       }
       if (r.held) {
@@ -3105,6 +3112,15 @@ const ACT = {
   aMsgDone: async (id) => {
     await POST(`/api/admin/messages/${id}/done`)
     toast('처리 끝으로 표시했어요')
+    reload()
+  },
+  aMsgReply: async () => {
+    const text = (S.form.mreply || '').trim()
+    if (!text) return toast('답을 적어 주세요')
+    await POST(`/api/admin/messages/${encodeURIComponent(S.arg)}/reply`, { text })
+    S.form.mreply = ''
+    S.sheet = null
+    toast('답을 보냈어요 · 보낸 사람의 알림으로 갔어요')
     reload()
   },
   aIpReq: async () => {

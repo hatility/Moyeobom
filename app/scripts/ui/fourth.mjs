@@ -513,6 +513,36 @@ try {
   await kw.context().close()
   step('키보드: 덧붙인 단추 Tab · 판 안 칩 초점 · 강의 쓰기 미리 보기 Enter')
 
+  // ── 과목 열 가지 색 (12-04): '처음 하는 파이썬'의 과목을 하나씩 바꿔 가며 강의 머리 · 에듀 카드 · 완주 카드(꾸밈 셋)의 대비와 완주 카드 크기 · 색을 재요
+  //    완주 카드 '과목 색'이 공부방 과목 막대(.subj · 높이 8px)와 클래스가 겹쳐 64px 로 접히고, 공부방 색표(SUBJ)를 써서 강의 색과 달랐어요
+  const sp = await open({ who: me })
+  await visit(sp, '#/edu', '#main')
+  const pyAll = (await owner('GET', `/api/courses/${py.id}`)).lessons.map((l) => l.id)
+  await sp.evaluate(([id, ids]) => { const r = JSON.parse(localStorage.getItem('mb-edu') || '{}'); r[id] = { ...(r[id] || {}), read: ids }; localStorage.setItem('mb-edu', JSON.stringify(r)) }, [py.id, pyAll])
+  const pyInfo = (await owner('GET', `/api/courses/${py.id}/edit`)).course
+  const subjLow = new Set()
+  for (const subject of ['국어', '영어', '수학', '과학', '사회', '코딩', '그림', '음악', '운동', '기타']) {
+    await owner('POST', '/api/courses', { id: py.id, title: pyInfo.title, subject, level: pyInfo.level, intro: pyInfo.intro || '' })
+    await visit(sp, `#/course/${py.id}`, '.echd')
+    const cc = await sp.evaluate(() => getComputedStyle(document.querySelector('.echd')).getPropertyValue('--cc').trim().toLowerCase())
+    for (const x of await contrast(sp)) subjLow.add(`${subject} 강의 머리: ${x}`)
+    await visit(sp, '#/edu', '.egrid')
+    for (const x of await contrast(sp)) subjLow.add(`${subject} 에듀: ${x}`)
+    for (const st of ['dark', 'light', 'subj']) {
+      await visit(sp, `#/done/${py.id}`, '#fin')
+      await sp.click(`[data-act="finStyle"][data-v="${st}"]`)
+      await sp.waitForSelector(`#fin.f-${st}`)
+      const f = await sp.$eval('#fin', (el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), c: getComputedStyle(el).getPropertyValue('--fc2').trim().toLowerCase() } })
+      must(f.w >= 280 && Math.abs(f.w - f.h) <= 1 && f.c === cc, `완주 카드 ${subject} ${st}: ${f.w}×${f.h} · 색 ${f.c} (강의 머리 ${cc})`)
+      for (const x of await contrast(sp)) subjLow.add(`${subject} 완주 ${st}: ${x}`)
+    }
+  }
+  await owner('POST', '/api/courses', { id: py.id, title: pyInfo.title, subject: pyInfo.subject, level: pyInfo.level, intro: pyInfo.intro || '' })
+  must(!subjLow.size, `과목 색 위 글자 대비가 모자라요\n${[...subjLow].slice(0, 12).join('\n')}`)
+  await shot(sp, `${N()} 완주 카드 · 과목 색 (PC)`)
+  await sp.context().close()
+  step('과목 열 가지: 강의 머리 · 에듀 카드 · 완주 카드(꾸밈 셋) 대비 · 완주 카드 네모 · 강의와 같은 색')
+
   // ── 옆으로 넘침: 여섯 가지 폭 ──
   const wide = []
   const pages = ['#/edu', `#/course/${py.id}`, `#/lesson/${py.lessons[1].id}`, '#/wrongs', '#/me', '#/settings', '#/noti', `#/post/${qp}`, `#/meet/${mid}`, '#/feed', '#/write', '#/search/수행평가', '#/room/all']

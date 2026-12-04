@@ -149,7 +149,12 @@ export const contrast = (p) => p.evaluate(() => {
     const layers = []
     for (let e = el; e; e = e.parentElement) {
       const cs = getComputedStyle(e)
-      if (cs.backgroundImage !== 'none') return null // 그림 · 그러데이션 바탕은 건너뛰어요
+      // 같은 색 두 점 그러데이션(강의 표지 · 강의 머리 · 완주 카드의 검은 막)은 바탕 색 위 한 겹으로 셈해요 — 건너뛰면 과목 색 위 흰 글자를 한 번도 안 재요 (12-04)
+      if (cs.backgroundImage !== 'none') {
+        const g = /^linear-gradient\((rgba?\([^)]*\)),\s*(rgba?\([^)]*\))\)(?:,\s*none)*$/.exec(cs.backgroundImage) // 'background: 그러데이션, 색' 은 'linear-gradient(…), none' 두 층으로 나와요
+        if (!g || g[1] !== g[2]) return null // 그 밖의 그림 · 그러데이션 바탕은 건너뛰어요
+        layers.push(rgba(g[1]))
+      }
       const c = rgba(cs.backgroundColor)
       if (c && c.a > 0) {
         layers.push(c)
@@ -170,6 +175,7 @@ export const contrast = (p) => p.evaluate(() => {
     const bg = bgOf(el)
     const fg = rgba(cs.color)
     if (!bg || !fg) continue
+    fg.a *= op // 글자에 걸린 불투명도(예: .92)도 글자 색에 섞어요
     const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
     const r = ratio(mix(fg, bg), bg)
     const size = parseFloat(cs.fontSize)

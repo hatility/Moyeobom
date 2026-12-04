@@ -160,6 +160,23 @@ try {
   const sum = await owner.get('/api/admin/summary')
   ok(sum.status === 200 && sum.data.messages.length === 1, '운영진에게만 보낸 글이 대시보드에 보여요')
   ok((await owner.post('/api/admin/messages/999999/done', {})).status === 404, "없는 쪽지에는 '처리함' 기록을 남기지 않아요")
+  // 운영진에게만 보내기 · 운영진 답 (12-04): 글쓰기에서 늘 보내요 · 힘든 낱말이 없으면 보호 담당을 급하게 부르지 않아요 · 답은 보낸 사람의 알림으로 한 번
+  const riskN = async () => (await owner.get('/api/notes')).data.list.filter((x) => x.kind === 'risk').length
+  const r0 = await riskN()
+  ok((await a.post('/api/posts', { topic: '#없는주제', title: '개인정보 요청', body: '내 정보를 보고 싶어요', mode: 'staff' })).data.sent === 'staff', '운영진에게만 보내기는 #주제와 상관없이 보내요')
+  ok((await riskN()) === r0, '힘든 낱말이 없으면 보호 담당에게 급한 알림을 보내지 않아요')
+  ok((await a.get('/api/notes')).data.list.some((x) => x.kind === 'help' && x.text.includes('알림으로') && !x.text.includes('1388')), '보낸 사람에게: 답은 알림으로 와요 (1388 안내는 힘든 낱말일 때만)')
+  const msgs = (await owner.get('/api/admin/messages')).data.list
+  const mq = msgs.find((m) => m.title === '개인정보 요청')
+  const mc = msgs.find((m) => m.title === '요즘')
+  ok(mq?.crisis === false && mc?.crisis === true, "운영실 '운영진에게만': 힘든 글인지 표시해요")
+  ok((await a.post(`/api/admin/messages/${mq.id}/reply`, { text: '답' })).status === 403, '회원은 답할 수 없어요')
+  ok((await owner.post('/api/admin/messages/999999/reply', { text: '답' })).status === 404, '없는 쪽지에는 답할 수 없어요')
+  ok((await owner.post(`/api/admin/messages/${mq.id}/reply`, { text: '설정 → 내 정보 내려받기에서 받을 수 있어요' })).data.ok === true, '운영진이 답을 보내요')
+  ok((await a.get('/api/notes')).data.list.some((x) => x.kind === 'reply' && x.text.includes('개인정보 요청') && x.text.includes('내 정보 내려받기')), '보낸 사람에게 답이 알림으로 가요 (어떤 글의 답인지 제목과 함께)')
+  ok((await owner.post(`/api/admin/messages/${mq.id}/reply`, { text: '한 번 더' })).status === 409, '답은 한 번만 보내요 (대화로 이어지지 않아요)')
+  const mq2 = (await owner.get('/api/admin/messages')).data.list.find((m) => m.id === mq.id)
+  ok(mq2.status === 'done' && mq2.reply.includes('내 정보') && mq2.replyBy && mq2.replyAt, '답을 보내면 처리 끝 · 누가 언제 무슨 답을 했는지 남아요')
   const reps = await owner.get('/api/admin/reports')
   ok(reps.data.list[0]?.target === p1.data.id && reps.data.list[0].auto, '자동으로 숨긴 신고가 목록에 있어요')
   const panda = (await owner.get('/api/admin/members?q=')).data.list.find((m) => m.name === sa.me?.name) || null

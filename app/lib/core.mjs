@@ -368,6 +368,8 @@ export function openDb(file) {
   for (const [tb, col, type] of [['users', 'timetable', 'TEXT'], ['users', 'login2fa', 'INTEGER NOT NULL DEFAULT 0'], ['users', 'login_totp', 'TEXT'], ['users', 'devices', 'TEXT'], ['saves', 'folder', 'TEXT'], ['polls', 'noted', 'INTEGER NOT NULL DEFAULT 0'], ['study_rooms', 'starts_at', 'INTEGER'], ['study_rooms', 'starts_noted', 'INTEGER NOT NULL DEFAULT 0'], ['todos', 'rule_id', 'INTEGER'],
     // 여덟째 묶음: 과제 메모 · 과목별 목표(JSON, 분) · 로그인 예비 코드(되돌릴 수 없게 바꾼 것) · 기기에 붙인 이름 · 모임 할 일 맡은 사람 · 모임 일정 하루 전 알림
     ['tasks', 'memo', 'TEXT'], ['users', 'subj_goals', 'TEXT'], ['users', 'login_backup', 'TEXT'], ['sessions', 'label', 'TEXT'], ['meet_todos', 'who_id', 'INTEGER'], ['meet_events', 'noted', 'INTEGER NOT NULL DEFAULT 0']]) addCol(tb, col, type)
+  // 운영진에게만 보낸 글(12-04): 힘든 낱말이 있었는지 · 운영진 답(보낸 사람 알림으로 한 번) — 예전 쪽지는 '힘든 낱말' 판에서만 보낼 수 있었어서 crisis 기본값은 1 (새 쪽지는 늘 값을 넣어요)
+  for (const [tb, col, type] of [['messages', 'crisis', 'INTEGER NOT NULL DEFAULT 1'], ['messages', 'reply', 'TEXT'], ['messages', 'reply_by', 'INTEGER'], ['messages', 'reply_at', 'INTEGER']]) addCol(tb, col, type)
   // 공지 읽음(수만 세요) · 반복 할 일을 그날만 건너뛴 것
   db.exec(`CREATE TABLE IF NOT EXISTS notice_reads (notice_id INTEGER NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY (notice_id, user_id));
     CREATE TABLE IF NOT EXISTS rule_skips (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, rule_id INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (user_id, rule_id, day));`)

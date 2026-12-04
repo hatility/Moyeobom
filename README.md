@@ -16,14 +16,14 @@
 ![Docker](https://img.shields.io/badge/docker-compose-E2487B)
 ![Node](https://img.shields.io/badge/node-24-3FAF6E)
 ![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-4F86F0)
-![Version](https://img.shields.io/badge/version-0.2.0-F6C344)
+![Version](https://img.shields.io/badge/version-0.2.1-F6C344)
 
 <img src="docs/screenshots/home-pc.png" width="820" alt="모여봄 첫 화면 (PC)" />
 
 </div>
 
 > [!NOTE]
-> **지금은 0.2.0 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
+> **지금은 0.2.1 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
 
 ## 이렇게 써요
 
@@ -39,6 +39,7 @@
 - 공감 스티커 다섯 가지 — 인기 순위는 만들지 않아요
 - 댓글 · 답글 · 도움 된 답 · 저장 · #주제 구독 · 찾기 · 한 장씩 넘겨 보기 · 초안함
 - 손님 글(글 비밀번호로 고치기 · 고친 기록은 운영진만) · 지워 달라는 요청
+- 운영진에게만 보내기: 다른 사람에게 안 보여요 · 답은 알림으로 한 번 (1:1 쪽지는 없어요)
 
 **모임 · 공부방**
 - 작은 모임 · 잠긴 모임 · 미성년자 제한 모임, 모임 일정 · 할 일 · 모임 공부방
@@ -182,7 +183,7 @@ cd app
 npm install          # 글꼴 · 아이콘만 받아요 (개발용)
 npm run vendor       # → public/vendor
 npm run dev          # http://localhost:8084 (시험용 운영 책임자 · 가입 열림)
-npm test             # 서버 시험 643개
+npm test             # 서버 시험 653개
 npm run check:ui     # 브라우저 점검 15묶음 (playwright-core 가 필요해요)
 ```
 

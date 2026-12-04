@@ -1375,9 +1375,9 @@ a.emi:hover{background:color-mix(in srgb,var(--g) 70%,var(--line))}
 /* 강의 한 곳: 과목 색 머리 · 커리큘럼 · 이 강의는 */
 .echd{background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)),var(--cc);color:#fff;border-radius:var(--r2);padding:24px 24px 24px;position:relative;overflow:hidden}
 .echd::after{content:'';position:absolute;right:40px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
-.echd .pl{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:rgba(255,255,255,.18);font-size:var(--f2);font-weight:700;position:relative}
+.echd .pl{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;background:rgba(0,0,0,.2);font-size:var(--f2);font-weight:700;position:relative}
 .echd .pl .lc{width:14px;height:14px}
-.echd .pl.ok{margin-top:12px;background:#fff;color:#1E7A48}
+.echd .pl.ok{margin-top:12px;background:#fff;color:#1E7A48} /* 과목 · 수준 칩은 흰 막(.18)이면 흰 글자가 3.48~4.45 라 검은 막으로 — 에듀 카드의 시간 칩(.eth .tm)과 같은 꼴 (12-04) */
 .echd h1{font-size:var(--d2);letter-spacing:-.8px;margin:8px 0;line-height:1.25;text-wrap:balance;position:relative}
 .phone .echd h1{font-size:var(--d1)}
 .echd .er{display:flex;gap:8px 12px;font-size:var(--f3);flex-wrap:wrap;align-items:center;position:relative}
@@ -1675,7 +1675,7 @@ body.fs-s .row2 .ttl{font-size:13.5px}
 .app.night .steps2 li.done{color:var(--sub)}
 .app.night .mh{color:color-mix(in srgb,var(--tg) 55%,#fff)}
 .wdr .lc{width:16px;height:16px}
-.eth .s{color:#fff;opacity:.92}
+.eth .s{color:#fff} /* 흐리게(.92) 두면 사회 4.34 · 과학 4.49 로 기준 4.5 아래였어요 (12-04 과목 열 가지 훑기) */
 .pad>a.li+.phone-only .sfoot{border-top:0;padding-top:8px} /* 나 · 설정: 목록 줄 바로 아래 푸터는 줄을 한 번만 */
 
 /* 공부방 '오늘 공부한 시간' 정리 (넘침 고치기): 큰 시간 옆에 목표 % · 과목은 많이 한 셋 + '+N과목' · D-day 는 잘라 숨기지 않고 줄 바꿈 */

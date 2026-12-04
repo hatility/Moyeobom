@@ -184,7 +184,7 @@ setInterval(() => {
 let GUEST_ID = 0 // 손님 글이 붙는 자리 (처음 켤 때 만들어요)
 const ORGMAP = new Map() // 회원 번호 → 보이는 소속 이름
 // 알림 글에 남의 글을 옮겨 적을 때도 욕설 · 비속어는 가려요 (운영진 · 처리 알림은 그대로)
-const note = (userId, kind, text, link = null) => userId === GUEST_ID ? null : run('INSERT INTO notes(user_id, kind, text, link, created_at) VALUES(?, ?, ?, ?, ?)', userId, kind, ['staff', 'risk', 'mod', 'report'].includes(kind) || !profOn() ? text : PROF.mask(text).text, link, now())
+const note = (userId, kind, text, link = null) => userId === GUEST_ID ? null : run('INSERT INTO notes(user_id, kind, text, link, created_at) VALUES(?, ?, ?, ?, ?)', userId, kind, ['staff', 'risk', 'mod', 'report', 'reply'].includes(kind) || !profOn() ? text : PROF.mask(text).text, link, now())
 const audit = (staffId, action, target, reason = null) => run('INSERT INTO audit(staff_id, action, target, reason, created_at) VALUES(?, ?, ?, ?, ?)', staffId, action, target, reason, now())
 // 위험한 일은 청소년 보호 담당(없으면 운영 책임자)에게 바로 알려요
 function toGuardians(text, link) {
@@ -1232,7 +1232,7 @@ on('GET', '/api/posts/:id', ({ user, p, ip }) => {
 on('POST', '/api/posts', ({ user, body: b, ip }) => {
   if (b.mode !== 'staff') canWrite(user) // '운영진에게만 보내기'는 쉬는 중에도 열려 있어요 (힘들 때 닿을 길)
   const meet = b.meetId ? meetMember(user, b.meetId) : null
-  if (!meet && !canPostTopic(b.topic)) topicFail(b.topic)
+  if (!meet && b.mode !== 'staff' && !canPostTopic(b.topic)) topicFail(b.topic) // 운영진에게만 보내기는 #주제와 상관없어요
   const title = str(b.title, 60, '제목')
   const body = str(b.body, 2000, '내용')
   const poll = pollIn(b.poll)
@@ -1244,9 +1244,10 @@ on('POST', '/api/posts', ({ user, body: b, ip }) => {
   if (g) return g
   if (b.mode === 'staff') {
     limit(`staffmsg:${user.id}`, 5, 3_600_000, '운영진에게만 보내기는 한 시간에 다섯 번까지예요. 급하면 1388 · 109 로 바로 연락해 주세요')
-    run('INSERT INTO messages(user_id, title, body, created_at) VALUES(?, ?, ?, ?)', user.id, title, body, now())
-    toGuardians('힘든 마음을 운영진에게만 보낸 글이 있어요. 운영실에서 먼저 봐 주세요.', '#/admin')
-    note(user.id, 'help', `운영진에게만 보냈어요. 당번이 먼저 살펴봐요. ${HELP}`)
+    // 글쓰기에서 늘 보낼 수 있어요(12-04) — 힘든 낱말이 있을 때만 청소년 보호 담당을 바로 부르고 1388 안내를 붙여요 (질문 · 요청까지 '힘든 마음'으로 부르면 급한 알림이 묻혀요)
+    run('INSERT INTO messages(user_id, title, body, created_at, crisis) VALUES(?, ?, ?, ?, ?)', user.id, title, body, now(), c.crisis ? 1 : 0)
+    if (c.crisis) toGuardians('힘든 마음을 운영진에게만 보낸 글이 있어요. 운영실에서 먼저 봐 주세요.', '#/admin/messages')
+    note(user.id, 'help', c.crisis ? `운영진에게만 보냈어요. 당번이 먼저 살펴봐요. ${HELP}` : '운영진에게만 보냈어요. 다른 사람에게는 보이지 않아요. 답이 필요하면 운영진이 알림으로 보내요.')
     return { sent: 'staff' }
   }
   const imgs = imagesFor(user, b.images)
@@ -2435,7 +2436,19 @@ on('POST', '/api/admin/flag-ok', ({ user, body: b }) => {
   audit(user.id, 'flag-ok', `post:${b.id}`)
   return { ok: true }
 }, 'staff')
-on('GET', '/api/admin/messages', () => ({ list: all("SELECT m.*, u.kind, u.animal, u.mod, u.rank, u.status AS ustatus FROM messages m LEFT JOIN users u ON u.id = m.user_id ORDER BY m.status = 'open' DESC, m.id DESC LIMIT 100").map((m) => ({ id: m.id, title: m.title, body: m.body, createdAt: m.created_at, status: m.status, author: m.user_id ? author(m) : { left: true, name: '떠난 회원' }, userId: m.user_id })) }), 'staff')
+on('GET', '/api/admin/messages', () => ({ list: all("SELECT m.*, u.kind, u.animal, u.mod, u.rank, u.status AS ustatus, r.kind AS rkind, r.animal AS ranimal, r.mod AS rmod, r.rank AS rrank FROM messages m LEFT JOIN users u ON u.id = m.user_id LEFT JOIN users r ON r.id = m.reply_by ORDER BY m.status = 'open' DESC, m.id DESC LIMIT 100").map((m) => ({ id: m.id, title: m.title, body: m.body, createdAt: m.created_at, status: m.status, crisis: !!m.crisis, reply: m.reply || null, replyAt: m.reply_at || null, replyBy: m.reply_by ? tagName({ kind: m.rkind, animal: m.ranimal, mod: m.rmod, rank: m.rrank }) : null, author: m.user_id ? author(m) : { left: true, name: '떠난 회원' }, userId: m.ustatus === 'left' ? null : m.user_id })) }), 'staff')
+// 운영진 답(12-04): 보낸 사람의 알림으로 한 번 — 대화창이 아니에요(1:1 쪽지는 만들지 않아요). 답은 한 번만 · 답하면 처리 끝
+on('POST', '/api/admin/messages/:id/reply', ({ user, p, body: b }) => {
+  const m = get('SELECT m.*, u.status AS ustatus FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ?', intId(p.id))
+  if (!m) fail(404, 'gone', '없는 쪽지예요')
+  if (!m.user_id || m.ustatus === 'left') fail(410, 'left', '보낸 사람이 떠나서 답할 수 없어요')
+  const text = str(b.text, 500, '답')
+  // 두 운영진이 동시에 눌러도 답은 하나만 (먼저 저장된 것)
+  if (!run("UPDATE messages SET reply = ?, reply_by = ?, reply_at = ?, status = 'done', handled_by = COALESCE(handled_by, ?), handled_at = COALESCE(handled_at, ?) WHERE id = ? AND reply IS NULL", text, user.id, now(), user.id, now(), m.id).changes) fail(409, 'replied', '이미 답했어요 · 답은 한 번만 보내요')
+  note(m.user_id, 'reply', `운영진이 답했어요 · '${m.title.slice(0, 30)}' — ${text}`)
+  audit(user.id, 'message-reply', `message:${m.id}`)
+  return { ok: true }
+}, 'staff')
 on('POST', '/api/admin/messages/:id/done', ({ user, p }) => {
   // 없는 쪽지에 '처리함' 기록이 남지 않게 (12-04 동네 시험)
   if (!run("UPDATE messages SET status = 'done', handled_by = ?, handled_at = ? WHERE id = ?", user.id, now(), intId(p.id)).changes) fail(404, 'gone', '없는 쪽지예요')

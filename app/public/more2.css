@@ -294,12 +294,14 @@ body.norail.desk #main{grid-column-end:-1}
 .sfc{width:28px;height:28px;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 2px var(--sf,#fff)}
 .sfc.on{outline:2px solid var(--ink);outline-offset:2px}
 /* 완주 카드 꾸밈 */
-.fin.light{background:#fff;color:#17161C;box-shadow:inset 0 0 0 1px var(--line)}
-.fin.light :is(.fk,.fs,.fn){color:#646A77}
-.fin.light::before,.fin.dark::before{background:var(--fc2)}
-.fin.subj{background:var(--fc2);color:#17161C}
-.fin.subj :is(.fk,.fs,.fn){color:rgba(23,22,28,.78)}
-.fin.subj::before{background:#17161C}
+.fin.f-light{background:#fff;color:#17161C;box-shadow:inset 0 0 0 1px var(--line)}
+.fin.f-light :is(.fk,.fs,.fn){color:#646A77}
+.fin.f-light::before,.fin.f-dark::before{background:var(--fc2)}
+/* 과목 색: 강의 머리 · 표지와 같은 색 + 같은 검은 막 20% · 흰 글자 (과목 열 가지 모두 4.5:1 넘게)
+   꾸밈 이름은 f- 를 붙여요 — 'subj' 는 공부방 과목 막대(.subj · 높이 8px)와 겹쳐 카드가 64px 로 접혔어요 (12-04) */
+.fin.f-subj{background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2)),var(--fc2);color:#fff}
+.fin.f-subj :is(.fk,.fs,.fn){color:#fff}
+.fin.f-subj::before{background:rgba(255,255,255,.92)}
 /* 모임 할 일 맡은 사람 · 공지 읽은 수 · 예비 코드 · 쓰는 동안 알림 */
 .mtwho{font-style:normal;font-size:var(--f1);font-weight:600;color:var(--sub);margin-left:8px;padding:2px 8px;border-radius:8px;background:var(--g);white-space:nowrap} /* 모임 할 일 맡은 사람 — .who 는 넘겨 보기 카드 글쓴이 줄(app.css)과 겹쳐요 */
 .nrd{flex:none;color:var(--sub)}

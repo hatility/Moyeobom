@@ -1,4 +1,4 @@
-# 모여봄 0.2.0 — Node 서버 하나로 화면 · API · 저장 (node:sqlite, 따로 설치하는 것 없음)
+# 모여봄 0.2.1 — Node 서버 하나로 화면 · API · 저장 (node:sqlite, 따로 설치하는 것 없음)
 # 1단계: 글꼴(IBM Plex Sans KR)과 아이콘(Lucide)을 받아 public/vendor 로. 바깥 사이트를 부르지 않게 사이트 안에 넣어요.
 FROM node:24-alpine AS vendor
 WORKDIR /app
