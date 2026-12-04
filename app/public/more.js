@@ -1,7 +1,7 @@
 // 모여봄 0.1.0 — 여섯째 묶음에서 더한 쪽 · 판 · 동작 (app.js 가 불러서 붙여요)
 // 안전: 사람이 쓴 글은 모두 esc() 를 거쳐 넣어요.
 /* global ic, qrSvg */
-import { auditWhat, esc, nl, lsGet, lsSet, lsDel, LS, api, POST, DEL, S, W, today, dayLabel, when, until, hm, clock, AVU, NAME, PILL, KPI, SUBJ, CC, TCOLOR, toast, undoToast, render, paintRes, reload, loadStudy, todaySec, docsFoot, ACT, ACTION, md, eduProg, loadSummary, pendingList, rich, shrink, SCREENS as APP_SCREENS } from './app.js'
+import { auditWhat, esc, nl, lsGet, lsSet, lsDel, LS, api, POST, DEL, S, W, today, dayLabel, when, until, hm, hm2, clock, AVU, NAME, PILL, KPI, SUBJ, CC, TCOLOR, toast, undoToast, render, paintRes, reload, loadStudy, todaySec, docsFoot, ACT, ACTION, md, eduProg, loadSummary, pendingList, rich, shrink, SCREENS as APP_SCREENS } from './app.js'
 import { MORE2 } from './more2.js'
 const SCREENS_ALL = () => APP_SCREENS
 
@@ -36,8 +36,10 @@ export const noticeNew = () => (S.notices || []).some((n) => n.id > Number(lsGet
 export function popCheck(r) {
   if (S.sheet || S.err || !['feed', 'topics', 'meets', 'study', 'edu', 'notices', 'me'].includes(r.name)) return
   const hide = LS.get('mb-npop', {}) // 공지 번호 → 그날까지 안 보기
-  const p = (S.notices || []).find((n) => n.popup && !S.popClosed?.[n.id] && !(hide[n.id] >= today()))
+  const p = (S.notices || []).find((n) => n.popup && !S.popShown?.[n.id] && !(hide[n.id] >= today()))
   if (!p) return
+  // 한 탭에서 한 번만: 닫기 · Esc 말고 '공지 모두 보기' · 뒤로 가기로 벗어나도 같은 팝업이 또 덮지 않아요 (12-04)
+  S.popShown = { ...S.popShown, [p.id]: 1 }
   S.pop = p
   S.sheet = 'noticePop'
 }
@@ -219,7 +221,7 @@ function filterList(q, rows, none) {
   const s = q.trim().toLowerCase()
   let hit = 0
   for (const el of rows) {
-    const ok = !s || el.textContent.toLowerCase().includes(s)
+    const ok = !s || el.textContent.replace(/\u2011/g, '-').toLowerCase().includes(s) // D‑day 는 줄 안 갈리는 하이픈이라 보통 하이픈으로 맞춰요
     el.hidden = !ok
     if (ok) hit++
   }
@@ -233,7 +235,7 @@ function setqApply() {
   let hit = 0
   for (const c of pad.querySelectorAll(':scope > .card')) {
     const lbl = c.previousElementSibling?.classList.contains('lbl2') ? c.previousElementSibling : null
-    const ok = !s || `${lbl?.textContent || ''} ${c.textContent}`.toLowerCase().includes(s)
+    const ok = !s || `${lbl?.textContent || ''} ${c.textContent}`.replace(/\u2011/g, '-').toLowerCase().includes(s)
     c.hidden = !ok
     if (lbl) lbl.hidden = !ok
     if (ok) hit++
@@ -277,7 +279,7 @@ export function afterRender() {
   // 긴 글: 소제목이 셋 넘으면 맨 위에 차례
   const body = rn === 'post' ? document.querySelector('#main .pbody') : null
   if (body && !body.querySelector('.ptoc')) {
-    const hs = [...body.querySelectorAll('h3')]
+    const hs = [...body.querySelectorAll('h2')]
     if (hs.length >= 3) {
       hs.forEach((h, i) => (h.id = `ph${i}`))
       body.insertAdjacentHTML('afterbegin', `<nav class="ptoc" aria-label="이 글의 차례"><b>${ic('list')} 차례</b>${hs.map((h, i) => `<a data-act="tocGo" data-v="${i}" role="button" tabindex="0">${esc(h.textContent)}</a>`).join('')}</nav>`)
@@ -337,7 +339,7 @@ const HELP = [
     ['화면을 꺼 두면 시간이 계속 가나요?', '화면을 떠난 뒤 10분까지만 세고 멈춰요. 돌아오면 이어서 할지 물어봐요.'],
     ['친구들끼리만 공부하는 방을 만들 수 있나요?', '공부방 → 방 고르기에서 방 만들기를 눌러요. 공개 방은 누구나 들어오고, 비공개 방은 초대 코드를 아는 사람만 들어와요. 비공개 방의 채팅은 세 사람 이상이 함께 공부할 때만 열려요.'],
     ['하루 목표는 어떻게 바꿔요?', '공부방의 목표 숫자를 누르면 하루 · 한 주 목표를 정할 수 있어요. 처음 값은 하루 3시간이에요.'],
-    ['플래너와 시험 기간은 뭐가 달라요?', '플래너는 한 주의 할 일을 날짜별로 적는 곳이고, 시험 기간은 D-day 마다 시험 범위를 적고 하나씩 지워 가는 곳이에요. 둘 다 나만 봐요.'],
+    ['플래너와 시험 기간은 뭐가 달라요?', '플래너는 한 주의 할 일을 날짜별로 적는 곳이고, 시험 기간은 D‑day 마다 시험 범위를 적고 하나씩 지워 가는 곳이에요. 둘 다 나만 봐요.'],
   ]],
   ['에듀', [
     ['강의는 누가 올려요?', '운영진이 인정한 강의자가 올려요. 나 → 강의자 신청에서 신청할 수 있어요.'],
@@ -396,7 +398,7 @@ const NEWS = [
   ]],
   ['2026-12-01', '공부 도구와 공지 메뉴가 생겼어요', [
     ['calendar-range', '플래너', '한 주의 할 일을 날짜별로 적고, 날마다 공부한 시간과 함께 봐요.'],
-    ['clipboard-check', '시험 기간', 'D-day 마다 시험 범위를 적고 하나씩 지워 가요.'],
+    ['clipboard-check', '시험 기간', 'D‑day 마다 시험 범위를 적고 하나씩 지워 가요.'],
     ['target', '내 공부 목표', '하루 · 한 주 목표를 내가 정해요. 공부방의 목표 숫자를 누르면 돼요.'],
     ['chart-pie', '과목별 통계 · 한 달 돌아보기', '한 달 동안 어떤 과목을 얼마나 했는지 봐요. 나만 봐요.'],
     ['megaphone', '공지 메뉴', '공지가 위 메뉴로 옮겨 갔어요. 중요한 공지는 들어올 때 한 번 팝업으로 떠요.'],
@@ -459,7 +461,7 @@ const SCREENS = {
     ['eye', '먼저 둘러봐요', '가입하지 않아도 첫 화면 · 주제 · 모임 · 에듀 강의를 읽을 수 있어요.', '#/feed', '첫 화면 보기'],
     ['id-card', '가입하면 이름표를 받아요', '실명은 잠가 두고, 다른 사람에게는 동물 이름표만 보여요. 이메일 · 전화번호는 받지 않아요.', S.me ? '' : '#/signup', '가입하기'],
     ['message-circle', '오늘의 질문에 한 줄', '날마다 바뀌는 질문에 한 줄로 답해요. 글쓰기가 어색할 때 좋은 첫걸음이에요.', '#/answers', '오늘의 질문'],
-    ['timer', '공부방에서 타이머를 켜요', '공부 타이머 · 할 일 · D-day · 플래너를 써요. 기록은 나만 봐요.', '#/study', '공부방'],
+    ['timer', '공부방에서 타이머를 켜요', '공부 타이머 · 할 일 · D‑day · 플래너를 써요. 기록은 나만 봐요.', '#/study', '공부방'],
     ['shield-check', '불편하면 바로 알려요', '신고는 24시간 안에 봐요. 보기 싫은 사람은 안 보기로 할 수 있고, 1:1 쪽지는 없어요.', '#/rules', '이용 규칙 보기'],
   ].map(([i, t, x, h, b], k) => `<li class="card"><span class="hn tn">${k + 1}</span><div class="f1"><b class="t">${ic(i)} ${t}</b><div class="s mt4">${x}</div></div>${h ? `<a class="btn sm gh" href="${h}">${b}</a>` : ''}</li>`).join('')}</ol>
     <div class="note pk mt12">힘들 땐 혼자 견디지 않아도 돼요 · 1388 · 109 (24시간)</div>
@@ -491,7 +493,7 @@ const SCREENS = {
       ${subjLegend()}
       <div class="xs mt8">오늘부터 60일 뒤까지 미리 적어 둘 수 있어요 · 날마다 20개까지 · 지난 날의 할 일은 1년 뒤 지워요</div></div>` }
   } },
-  // ── 시험 기간: D-day 마다 시험 범위 ──
+  // ── 시험 기간: D‑day 마다 시험 범위 ──
   exam: { title: '시험 기간', tab: '공부방', nav: '공부방', load: async () => { const [e] = await Promise.all([api('/api/exam'), loadStudy()]); S.data.exam = e }, view: () => {
     const e = S.data.exam
     const st = S.data.study
@@ -500,16 +502,16 @@ const SCREENS = {
       const done = d.items.filter((x) => x.done).length
       const pct = d.items.length ? Math.round((done / d.items.length) * 100) : 0
       const groups = [...new Set(d.items.map((x) => x.subject || ''))]
-      return `<section class="card exc"><div class="row"><b class="exd tn">${d.left ? `D-${d.left}` : 'D-day'}</b><div class="f1"><b class="h3">${esc(d.title)}</b><div class="xs">${esc(dayLabel(d.day))}</div></div><a class="btn sm" data-sheet="examAdd" data-v="${d.id}">${ic('plus')} 범위 더하기</a></div>
+      return `<section class="card exc"><div class="row"><b class="exd tn">${d.left ? `D-${d.left}` : 'D‑day'}</b><div class="f1"><b class="h3">${esc(d.title)}</b><div class="xs">${esc(dayLabel(d.day))}</div></div><a class="btn sm" data-sheet="examAdd" data-v="${d.id}">${ic('plus')} 범위 더하기</a></div>
         ${d.items.length ? `<div class="exp"><span class="tgb2"><i style="width:${pct}%"></i></span><span class="xs tn">${done} / ${d.items.length} · ${pct}%</span></div>${groups.map((g) => `<div class="exg">${g ? `<div class="exs">${subjDot(g)}</div>` : ''}${d.items.filter((x) => (x.subject || '') === g).map((x) => `<div class="td${x.done ? ' on' : ''}"><a class="ck" data-act="exToggle" data-v="${x.id}" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.text)}">${x.done ? ic('check') : ''}</a><span class="f1">${x.done ? `<s>${esc(x.text)}</s>` : esc(x.text)}</span><a class="xs" data-act="exDel" data-v="${x.id}" aria-label="지우기">${ic('x')}</a></div>`).join('')}</div>`).join('')}` : '<div class="xs mt8">시험 범위를 적어 두고 끝낸 것부터 지워 가요 · 예: 수학 2단원 · 영어 본문 3과</div>'}</section>`
     }
     return { html: `<div class="pad">
       ${top('시험 기간', '#/study', LOCK())}
-      ${first ? `<div class="exhero"><div><span class="xs">가장 가까운 시험</span><b class="tn">${first.left ? `D-${first.left}` : 'D-day'}</b><span class="t ell">${esc(first.title)}</span></div><div><span class="xs">오늘 공부</span><b class="tn" data-tick="today">${clock(todaySec())}</b><span class="t">목표 ${hm(st.goal)}</span></div></div>
-      <div class="row exact" style="gap:8px;flex-wrap:wrap">${st.active ? `<a class="btn f1" href="#/room/${encodeURIComponent(st.active.room)}">${ic('door-open')} 공부방으로 돌아가기</a>` : `<button class="btn f1" data-act="startStudy" data-v="exam">${ic('play')} 시험 대비 방에서 ${esc(S.subject)} 시작</button>`}<a class="btn gh" href="#/planner">${ic('calendar-range')} 플래너</a><a class="btn gh" data-sheet="ddayAdd">${ic('plus')} D-day</a></div>
-      ${e.ddays.map(card).join('')}` : emptyBox('clipboard-check', '다가오는 시험이 없어요', '시험 날짜를 D-day 로 만들면 시험 범위를 적고 하나씩 지워 갈 수 있어요', `<a class="btn mt16" data-sheet="ddayAdd">${ic('plus')} D-day 만들기</a>`)}
-      <div class="xs mt12">시험 범위는 D-day 하나에 40개까지 · D-day 를 지우면 범위도 함께 지워져요</div></div>`,
-      cards: `<div class="wg"><h3>${ic('clipboard-check')} 시험 기간은</h3><div class="t" style="line-height:1.9">${ic('check')} D-day 마다 시험 범위를 적어요<br>${ic('check')} 끝낸 범위는 눌러서 지워요<br>${ic('check')} 나만 봐요 · 운영진도 못 봐요</div></div>` }
+      ${first ? `<div class="exhero"><div><span class="xs">가장 가까운 시험</span><b class="tn">${first.left ? `D-${first.left}` : 'D‑day'}</b><span class="t ell">${esc(first.title)}</span></div><div><span class="xs">오늘 공부</span><b class="tn" data-tick="today">${clock(todaySec())}</b><span class="t">목표 ${hm(st.goal)}</span></div></div>
+      <div class="row exact" style="gap:8px;flex-wrap:wrap">${st.active ? `<a class="btn f1" href="#/room/${encodeURIComponent(st.active.room)}">${ic('door-open')} 공부방으로 돌아가기</a>` : `<button class="btn f1" data-act="startStudy" data-v="exam">${ic('play')} 시험 대비 방에서 ${esc(S.subject)} 시작</button>`}<a class="btn gh" href="#/planner">${ic('calendar-range')} 플래너</a><a class="btn gh" data-sheet="ddayAdd">${ic('plus')} D‑day</a></div>
+      ${e.ddays.map(card).join('')}` : emptyBox('clipboard-check', '다가오는 시험이 없어요', '시험 날짜를 D‑day 로 만들면 시험 범위를 적고 하나씩 지워 갈 수 있어요', `<a class="btn mt16" data-sheet="ddayAdd">${ic('plus')} D‑day 만들기</a>`)}
+      <div class="xs mt12">시험 범위는 D‑day 하나에 40개까지 · D‑day 를 지우면 범위도 함께 지워져요</div></div>`,
+      cards: `<div class="wg"><h3>${ic('clipboard-check')} 시험 기간은</h3><div class="t" style="line-height:1.9">${ic('check')} D‑day 마다 시험 범위를 적어요<br>${ic('check')} 끝낸 범위는 눌러서 지워요<br>${ic('check')} 나만 봐요 · 운영진도 못 봐요</div></div>` }
   } },
   // ── 과목별 통계: 한 달 ──
   stats: { title: '과목별 통계', tab: '공부방', nav: '공부방', load: async (ym) => { S.data.sst = await api(`/api/study/stats${ym ? `?ym=${encodeURIComponent(ym)}` : ''}`) }, view: () => {
@@ -524,7 +526,7 @@ const SCREENS = {
       ${d.total ? `<div class="stgrid">
         <section class="card"><b class="h3">과목 비중</b><div class="share" role="img" aria-label="${esc(d.bySubject.map(([s, m]) => `${s} ${Math.round((m / d.total) * 100)}%`).join(', '))}">${d.bySubject.map(([s, m]) => `<i style="flex:${m};background:${SUBJ[s] || SUBJ.기타}" title="${esc(s)} ${hm(m)}"></i>`).join('')}</div>${d.bySubject.map(([s, m]) => `<div class="shr"><i style="background:${SUBJ[s] || SUBJ.기타}"></i><span class="f1">${esc(s)}</span><b class="tn">${hm(m)}</b><em class="tn">${Math.round((m / d.total) * 100)}%</em></div>`).join('')}</section>
         <section class="card"><b class="h3">요일마다</b>${cols(d.weekdays, WD, hm, '#4F86F0')}<div class="colx">${WD.map((x) => `<span>${x}</span>`).join('')}</div><b class="h3 mt16" style="display:block">지난 여섯 달</b>${cols(d.trend.map((x) => x.total), d.trend.map((x) => `${Number(x.ym.slice(5))}월`), hm, '#3FAF6E')}<div class="colx">${d.trend.map((x) => `<span>${Number(x.ym.slice(5))}월</span>`).join('')}</div></section>
-        <section class="card stcal"><b class="h3">날마다</b>${calGrid(d.first, d.days.length, (n) => { const m = d.days[n - 1]; return `<span class="${m ? 'on' : ''}${m === null ? ' fut' : ''}" style="${m ? `--a:${(0.18 + 0.82 * (m / maxDay)).toFixed(2)}` : ''}" title="${n}일 · ${m ? hm(m) : '기록 없음'}"><b class="tn">${n}</b>${m ? `<em class="tn">${hm(m)}</em>` : ''}</span>` })}<div class="xs mt8">진할수록 오래 한 날이에요 · 하루 목표 ${hm(d.goal)}</div></section></div>
+        <section class="card stcal"><b class="h3">날마다</b>${calGrid(d.first, d.days.length, (n) => { const m = d.days[n - 1]; return `<span class="${m ? 'on' : ''}${m === null ? ' fut' : ''}" style="${m ? `--a:${(0.18 + 0.82 * (m / maxDay)).toFixed(2)}` : ''}" title="${n}일 · ${m ? hm(m) : '기록 없음'}"><b class="tn">${n}</b>${m ? `<em class="tn" aria-hidden="true">${hm2(m)}</em><span class="sr1">${hm(m)}</span>` : ''}</span>` })}<div class="xs mt8">진할수록 오래 한 날이에요 · 2:30 = 2시간 30분 · 하루 목표 ${hm(d.goal)}</div></section></div>
       <div class="lbl2">과목 색</div>${subjLegend()}` : emptyBox('chart-pie', `${ymLabel(d.ym)}에는 공부 기록이 없어요`, '공부 타이머를 켜면 과목마다 시간이 쌓여요', `<a class="btn mt16" href="#/study">${ic('timer')} 공부방으로</a>`)}
       </div>` }
   } },
@@ -550,7 +552,7 @@ const SCREENS = {
       ${d.ym === d.today.slice(0, 7) && !by[Number(d.today.slice(8))] ? `<a class="btn wide mt12" href="#/answers">${ic('message-circle')} 오늘의 질문 답하러 가기</a>` : ''}</div>`,
       cards: `<div class="wg"><h3>${ic('calendar-heart')} 답 달력은</h3><div class="t" style="line-height:1.9">${ic('check')} 답한 날에 표시가 남아요<br>${ic('check')} 달력은 나만 봐요<br>${ic('check')} 답은 그날 오늘의 질문에서 모두가 봐요</div></div>` }
   } },
-  // ── 내 일정: 내 모임 일정 + D-day ──
+  // ── 내 일정: 내 모임 일정 + D‑day ──
   calendar: { title: '내 일정', tab: '나', nav: '나', load: async (ym) => { S.data.cal = await api(`/api/me/events${ym ? `?ym=${encodeURIComponent(ym)}` : ''}`) }, view: () => {
     const d = S.data.cal
     const all = [...d.events.map((e) => ({ ...e, k: 'ev' })), ...d.ddays.map((x) => ({ ...x, k: 'dd' }))].sort((a, b) => (a.day + (a.time || '')).localeCompare(b.day + (b.time || '')))
@@ -559,18 +561,18 @@ const SCREENS = {
     return { html: `<div class="pad">
       ${top('내 일정', '#/me', LOCK())}
       ${mnav('calendar', d)}
-      <div class="card">${calGrid(d.first, d.count, (n) => { const day = `${d.ym}-${String(n).padStart(2, '0')}`; const L = byDay[n] || []; return `<span class="${L.length ? 'on' : ''}${day === d.today ? ' tod' : ''}${day < d.today ? ' fut' : ''}" title="${n}일${L.length ? ` · ${esc(L.map((x) => x.title).join(', '))}` : ''}"><b class="tn">${n}</b>${L.length ? `<span class="evdots">${L.slice(0, 3).map((x) => `<i class="k-${x.k}"></i>`).join('')}</span>` : ''}</span>` })}<div class="slg mt8"><span><i style="background:#2F9A5E"></i>모임 일정</span><span><i style="background:#C2306A"></i>D-day</span></div></div>
-      ${all.length ? `<div class="lbl2">${ymLabel(d.ym)} 일정 <span class="xs">${all.length}개</span></div>${all.map((e) => `<a class="li evl${e.day < d.today ? ' old' : ''}" ${e.k === 'ev' ? `href="#/meet/${e.meetId}"` : 'href="#/exam"'}><span class="evd"><b class="tn">${Number(e.day.slice(8))}</b><em>${wdOf(e.day)}</em></span><span class="f1 t">${esc(e.title)}<div class="xs">${e.k === 'ev' ? `${esc(e.meet)}${e.time ? ` · ${esc(e.time)}` : ''}` : 'D-day'}</div></span>${ic(e.k === 'ev' ? 'users-round' : 'flag')}</a>`).join('')}` : emptyBox('calendar-days', `${ymLabel(d.ym)}에는 일정이 없어요`, d.meets ? '모임 대표 · 부대표가 일정을 올리면 여기에 모여요' : '모임에 들어가면 모임 일정이 여기에 모여요', `<a class="btn mt16" href="#/meets">${ic('users-round')} 모임 둘러보기</a>`)}</div>`,
-      cards: `<div class="wg"><h3>${ic('calendar-days')} 내 일정은</h3><div class="t" style="line-height:1.9">${ic('check')} 내가 들어간 모임의 일정<br>${ic('check')} 내 D-day<br>${ic('check')} 할 일은 플래너에서 봐요</div><a class="btn sm gh wide mt8" href="#/planner">플래너 열기</a></div>` }
+      <div class="card">${calGrid(d.first, d.count, (n) => { const day = `${d.ym}-${String(n).padStart(2, '0')}`; const L = byDay[n] || []; return `<span class="${L.length ? 'on' : ''}${day === d.today ? ' tod' : ''}${day < d.today ? ' fut' : ''}" title="${n}일${L.length ? ` · ${esc(L.map((x) => x.title).join(', '))}` : ''}"><b class="tn">${n}</b>${L.length ? `<span class="evdots">${L.slice(0, 3).map((x) => `<i class="k-${x.k}"></i>`).join('')}</span>` : ''}</span>` })}<div class="slg mt8"><span><i style="background:#2F9A5E"></i>모임 일정</span><span><i style="background:#C2306A"></i>D‑day</span></div></div>
+      ${all.length ? `<div class="lbl2">${ymLabel(d.ym)} 일정 <span class="xs">${all.length}개</span></div>${all.map((e) => `<a class="li evl${e.day < d.today ? ' old' : ''}" ${e.k === 'ev' ? `href="#/meet/${e.meetId}"` : 'href="#/exam"'}><span class="evd"><b class="tn">${Number(e.day.slice(8))}</b><em>${wdOf(e.day)}</em></span><span class="f1 t">${esc(e.title)}<div class="xs">${e.k === 'ev' ? `${esc(e.meet)}${e.time ? ` · ${esc(e.time)}` : ''}` : 'D‑day'}</div></span>${ic(e.k === 'ev' ? 'users-round' : 'flag')}</a>`).join('')}` : emptyBox('calendar-days', `${ymLabel(d.ym)}에는 일정이 없어요`, d.meets ? '모임 대표 · 부대표가 일정을 올리면 여기에 모여요' : '모임에 들어가면 모임 일정이 여기에 모여요', `<a class="btn mt16" href="#/meets">${ic('users-round')} 모임 둘러보기</a>`)}</div>`,
+      cards: `<div class="wg"><h3>${ic('calendar-days')} 내 일정은</h3><div class="t" style="line-height:1.9">${ic('check')} 내가 들어간 모임의 일정<br>${ic('check')} 내 D‑day<br>${ic('check')} 할 일은 플래너에서 봐요</div><a class="btn sm gh wide mt8" href="#/planner">플래너 열기</a></div>` }
   } },
   // ── 내 신고: 처리 현황 ──
   myreports: { title: '내 신고', tab: '나', nav: '나', load: async () => { S.data.myr = await api('/api/me/reports') }, view: () => {
     const L = S.data.myr.list
-    const ST = { open: ['살펴보는 중', 'y'], hidden: ['숨겼어요', 'g'], kept: ['그대로 두기로 했어요', ''] }
+    const ST = { open: ['살펴보는 중', 'y'], hidden: ['숨겼어요', 'g'], kept: ['그대로 두기로 했어요', ''], gone: ['지워졌어요', ''] }
     return { html: `<div class="pad">
       ${top('내 신고', '#/me', LOCK())}
       <div class="note bl mb8">누가 신고했는지는 쓴 사람에게 알리지 않아요 · 운영진이 24시간 안에 봐요</div>
-      ${L.length ? L.map((r) => `<div class="card myr"><div class="row">${PILL(ST[r.state][0], ST[r.state][1])}<b class="t f1">${esc(r.kind)} 신고</b><span class="xs tn">${when(r.createdAt)}</span></div><div class="s mt4">${esc(r.reason)}</div><div class="xs mt4">${r.state === 'open' ? '운영진이 확인하면 알림으로 알려 줘요' : r.state === 'hidden' ? `운영진이 숨겼어요 · ${when(r.handledAt)}` : `이용 규칙에 어긋나지 않는다고 봤어요 · ${when(r.handledAt)} · 보기 싫으면 안 보기로 할 수 있어요`}</div>${r.link ? `<a class="xs lnk" href="${esc(r.link)}">신고한 글 보기</a>` : ''}</div>`).join('') : emptyBox('shield-question', '신고한 것이 없어요', '불편한 글이나 댓글은 메뉴(···)에서 신고할 수 있어요')}
+      ${L.length ? L.map((r) => `<div class="card myr"><div class="row">${PILL(ST[r.state][0], ST[r.state][1])}<b class="t f1">${esc(r.kind)} 신고</b><span class="xs tn">${when(r.createdAt)}</span></div><div class="s mt4">${esc(r.reason)}</div><div class="xs mt4">${r.state === 'open' ? '운영진이 확인하면 알림으로 알려 줘요' : r.state === 'hidden' ? `운영진이 숨겼어요 · ${when(r.handledAt)}` : r.state === 'gone' ? `쓴 사람이 지워서 더는 보이지 않아요 · ${when(r.handledAt)}` : `이용 규칙에 어긋나지 않는다고 봤어요 · ${when(r.handledAt)} · 보기 싫으면 안 보기로 할 수 있어요`}</div>${r.link ? `<a class="xs lnk" href="${esc(r.link)}">신고한 글 보기</a>` : ''}</div>`).join('') : emptyBox('shield-question', '신고한 것이 없어요', '불편한 글이나 댓글은 메뉴(···)에서 신고할 수 있어요')}
       <div class="xs mt12">신고 기록은 처리한 뒤에도 한동안 남았다가 지워져요</div></div>`,
       cards: `<div class="wg"><h3>${ic('shield-check')} 신고는</h3><div class="t" style="line-height:1.9">${ic('check')} 위험해 보이는 글부터 먼저 봐요<br>${ic('check')} 결과는 알림으로도 와요<br>${ic('check')} 급하면 1388 · 109</div></div>` }
   } },
@@ -716,7 +718,7 @@ Object.assign(SCREENS, {
         <div class="acard"><div class="ach"><b>지금 걸려 있는 것</b></div>
           <a class="rowv" href="#/admin/questions"><span class="f1">공지</span><span class="xs">${o.notices}개 보이는 중</span>${ic('chevron-right')}</a>
           <a class="rowv" href="#/admin/boards"><span class="f1">특별 게시판</span><span class="xs">${openB.length ? openB.map((b) => `${esc(b.tag)} ${b.posts}`).join(' · ') : '열린 것 없음'}</span>${ic('chevron-right')}</a>
-          <a class="rowv" href="#/admin/questions"><span class="f1">시즌</span><span class="xs">${o.season ? `${esc(o.season.name)} · ${o.season.left ? `D-${o.season.left}` : 'D-day'} · ${Math.floor(o.season.mins / 60).toLocaleString()} / ${o.season.goal.toLocaleString()}시간` : '없음'}</span>${ic('chevron-right')}</a></div>
+          <a class="rowv" href="#/admin/questions"><span class="f1">시즌</span><span class="xs">${o.season ? `${esc(o.season.name)} · ${o.season.left ? `D-${o.season.left}` : 'D‑day'} · ${Math.floor(o.season.mins / 60).toLocaleString()} / ${o.season.goal.toLocaleString()}시간` : '없음'}</span>${ic('chevron-right')}</a></div>
         <div class="acard"><div class="ach"><b>모두 합쳐</b><span class="xs">DB ${mb(o.totals.dbBytes)} · 사진 ${o.totals.media}장 ${mb(o.totals.mediaBytes)}</span></div><div class="tots">${[['이야기', o.totals.posts], ['댓글', o.totals.comments], ['질문 답', o.totals.answers], ['모임', o.totals.meets], ['강의', `${o.totals.courses} · ${o.totals.lessons}강`], ['강의자', o.totals.lecturers], ['운영진', o.totals.staff], ['숨긴 글 · 댓글', o.totals.hidden], ['떠난 회원', o.totals.left], ['영구히 막힘', o.totals.banned]].map(([t, v]) => `<div><span>${t}</span><b class="tn">${typeof v === 'number' ? v.toLocaleString() : v}</b></div>`).join('')}</div></div>
       </div>
       <div class="note bl mt12">쉬게 하기 · 영구히 막기 · 진짜 IP 보기 · 실명 보기는 다른 운영진 한 명이 확인해야 적용돼요. 모든 처리는 기록에 남아요 · 여기 숫자는 모두 합친 수이고, 누가 무엇을 했는지는 보여 주지 않아요</div></div>` }
@@ -1231,7 +1233,7 @@ function install() {
     didMark('study')
     return orig(...a)
   })
-  // D-day 를 시험 기간 · 플래너에서 만들거나 지우면 그 화면도 새로
+  // D‑day 를 시험 기간 · 플래너에서 만들거나 지우면 그 화면도 새로
   for (const n of ['addDday', 'delDday']) wrap(n, async (orig, ...a) => {
     const r = await orig(...a)
     if (['exam', 'planner', 'calendar'].includes(S.route.name)) reload()
@@ -1241,9 +1243,8 @@ function install() {
     S.stopic = S.stag = ''
     return orig(...a)
   })
-  // 공지 팝업은 닫으면 이 탭에서는 다시 안 떠요
+  // 목표 판을 닫으면 고치던 숫자는 버려요 (공지 팝업 '한 번만' 은 popCheck 에서)
   wrap('close', (orig, ...a) => {
-    if (S.sheet === 'noticePop' && S.pop) S.popClosed = { ...S.popClosed, [S.pop.id]: 1 }
     if (S.sheet === 'goal') S.form.gday = S.form.gweekh = undefined
     return orig(...a)
   })

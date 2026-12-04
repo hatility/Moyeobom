@@ -119,7 +119,7 @@ export function installOps(k) {
   }, 'staff')
 
   on('POST', '/api/admin/pause', ({ user, body: b }) => {
-    if (!PAUSE[b.kind]) fail(400, 'kind', '모르는 스위치예요')
+    if (typeof b.kind !== 'string' || !Object.hasOwn(PAUSE, b.kind)) fail(400, 'kind', '모르는 스위치예요') // 'constructor' 가 Object 의 것을 집어 설정에 엉뚱한 줄을 쓰던 것 (12-04)
     const min = Number(b.minutes)
     if (!MINUTES.includes(min)) fail(400, 'minutes', '얼마나 멈출지 골라 주세요')
     const reason = String(b.reason || '').replace(/\s+/g, ' ').trim().slice(0, 60)

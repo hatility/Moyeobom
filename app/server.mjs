@@ -36,7 +36,13 @@ const BACKUP_KEEP = Number(env.BACKUP_KEEP || 14)
 const SESSION_MS = 90 * DAY // 로그인은 로그아웃할 때까지 · 90일 동안 안 쓰면 다시 로그인
 
 mkdirSync(join(DATA, 'backups'), { recursive: true })
-const { run, get, all, tx } = openDb(join(DATA, 'moyeobom.db'))
+// SQL 에 묶는 값은 글자 · 숫자 · null · 바이트만 (12-04 흔들기): 맞는 값을 배열로 감싼 것(['all'])은 includes 말고 정규식 · 표 찾기 검사를
+//   글자 'all' 로 통과해서, 그대로 묶이면 SQLite 오류(500)가 나거나 첫 자리면 '이름 붙은 값'으로 읽혀 자리가 밀려요 — 길마다 검사가 빠져도 400 으로 막아요
+const { run, get, all, tx } = ((d) => {
+  const bad = (a) => a.some((v) => typeof v === 'function' || (v !== null && typeof v === 'object' && !ArrayBuffer.isView(v)))
+  const guard = (f) => (sql, ...a) => (bad(a) ? fail(400, 'input', '잘못된 요청이에요') : f(sql, ...a))
+  return { run: guard(d.run), get: guard(d.get), all: guard(d.all), tx: d.tx }
+})(openDb(join(DATA, 'moyeobom.db')))
 const setting = (k, v) => (v === undefined ? get('SELECT v FROM settings WHERE k = ?', k)?.v : run('INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, String(v)))
 // 이용약관 · 개인정보 처리방침을 다른 곳(운영하는 곳 홈페이지)에 둘 때 그 주소: 운영실 '시스템'에서 넣은 값이 먼저, 없으면 .env 의 TERMS_URL · PRIVACY_URL
 //   http(s) 만 · 200자까지 · 비어 있으면 사이트 안 예시본이 맨 위 '예시본' 안내와 함께 보여요
@@ -190,9 +196,10 @@ const author = (r) => (r.ustatus === 'left' ? { left: true, name: '떠난 회원
 // 에듀에서만: 만 19세 이상 강의자가 스스로 켰을 때 강의 · 강에 실명을 함께 보여 줘요 (인정을 거두거나 떠나면 저절로 안 보여요)
 const eduAuthor = (r) => {
   const a = author(r)
-  if (!a.id) return a
+  if (!a.id || !isLecturer(a.id)) return a
+  a.lecturer = true // 강의자 소개(#/teacher) 쪽은 인정받은 강의자만 있어요 — 인정을 거둔 강의자의 강의에 링크가 남아 '없는 강의자예요'로 가던 것을 막아요 (12-04)
   const u = get('SELECT name_enc, edu_name, birth FROM users WHERE id = ?', a.id)
-  if (u?.edu_name && u.name_enc && ageOf(u.birth) >= 19 && isLecturer(a.id)) a.real = NAMEBOX.open(u.name_enc)
+  if (u?.edu_name && u.name_enc && ageOf(u.birth) >= 19) a.real = NAMEBOX.open(u.name_enc)
   return a
 }
 const isLecturer = (id) => !!get("SELECT 1 FROM lecturers WHERE user_id = ? AND status = 'ok'", id)
@@ -319,7 +326,7 @@ function questionOf(day) {
 
 // ── 신고 대상 ──
 function targetRow(type, id) {
-  const t = TABLE[type]
+  const t = typeof type === 'string' ? TABLE[type] : null // ['post'] 도 표 찾기에서는 'post' 로 읽혀요 — 글자만 받아요 (12-04)
   if (!t) fail(400, 'type', '잘못된 대상이에요')
   const r = get(`SELECT * FROM ${t} WHERE id = ?`, intId(id))
   if (!r) fail(404, 'gone', '없는 글이에요')
@@ -590,6 +597,7 @@ const ROOM_CHAT_MIN = 3
 const roomNow = (room) => get('SELECT COUNT(DISTINCT user_id) n FROM study WHERE room = ? AND ended_at IS NULL AND ping_at > ?', room, now() - STALE).n
 const roomChatShut = (room) => !!userRoom(room)?.private && roomNow(room) < ROOM_CHAT_MIN
 function roomName(user, id) {
+  if (typeof id !== 'string') return null // ['all'] 같은 배열이 'all' 로 읽혀 통과하지 않게 (12-04)
   if (ROOMS[id]) return ROOMS[id]
   const k = /^m(\d+)$/.exec(String(id || ''))
   const m = k && get('SELECT * FROM meets WHERE id = ?', Number(k[1]))
@@ -786,6 +794,7 @@ on('POST', '/api/signup', async (ctx) => {
   try {
     id = run("INSERT INTO users(login, pw, birth, kind, animal, mod, rank, recovery, created_at, name_enc) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", login, await hashPass(pw), b.birth, t.kind, t.animal, t.mod, t.rank, await hashPass(normCode(code)), now(), NAMEBOX.seal(name)).lastInsertRowid
   } catch (e) {
+    if (/UNIQUE.*users\.login\b/.test(String(e.message))) fail(409, 'taken', '이미 쓰는 아이디예요') // 같은 아이디로 동시에 가입하면 이름표 안내가 나가던 것 (12-04)
     if (String(e.message).includes('UNIQUE')) fail(409, 'tagtaken', '방금 다른 사람이 그 이름표를 가져갔어요. 다시 뽑아 주세요')
     throw e
   }
@@ -798,7 +807,8 @@ on('POST', '/api/signup', async (ctx) => {
 })
 on('POST', '/api/login', async (ctx) => {
   const { body: b, ip } = ctx
-  const login = String(b.login || '').trim().toLowerCase()
+  // 아이디는 20자까지라 앞 40자만 봐요: 64KB 짜리 아이디로 속도 제한 표(메모리)를 부풀리지 못하게 (12-04 보안 점검)
+  const login = String(b.login || '').trim().toLowerCase().slice(0, 40)
   limit(`login:${ip}`, 100, 600_000)
   limit(`login:${ip}:${login}`, 10, 600_000, '로그인을 너무 많이 틀렸어요. 10분 뒤에 다시 해 주세요')
   const u = get("SELECT * FROM users WHERE login = ? AND status <> 'left'", login)
@@ -812,6 +822,8 @@ on('POST', '/api/login', async (ctx) => {
     const raw = String(b.code || '').trim()
     if (!raw) fail(401, 'code2', '인증 앱의 6자리도 넣어 주세요', { need2fa: true })
     limit(`login2:${u.id}`, 8, 600_000, '6자리를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요')
+    // 하루 30번까지: 10분에 8번만으로는 비밀번호를 아는 사람이 몇 주 동안 6자리를 맞혀 볼 수 있어요 (12-04 보안 점검 · 잊었으면 복구 코드로)
+    limit(`login2d:${u.id}`, 30, DAY, '오늘 6자리를 너무 많이 넣었어요. 내일 다시 하거나 복구 코드로 비밀번호를 바꿔 주세요')
     const code = raw.replace(/\D/g, '')
     const sec = TOTPBOX.open(u.login_totp)
     const okTotp = /^[\d\s]+$/.test(raw) && code.length === 6 && [0, -1, 1].some((x) => totp(sec, now() + x * 30_000) === code)
@@ -819,7 +831,14 @@ on('POST', '/api/login', async (ctx) => {
     let bk = []
     try { bk = JSON.parse(u.login_backup || '[]') } catch {}
     const bi = okTotp ? -1 : bk.indexOf(sha(normCode(raw)))
-    if (!okTotp && bi < 0) fail(401, 'code2', '6자리가 맞지 않아요. 인증 앱의 지금 숫자나 예비 코드를 넣어 주세요', { need2fa: true })
+    if (!okTotp && bi < 0) {
+      // 비밀번호는 맞았는데 6자리가 틀렸어요: 비밀번호가 새어 나갔을 수 있으니 본인에게 알려요 (한 시간에 한 번)
+      if (!(seen.get(`miss2:${u.id}`) > now())) {
+        seen.set(`miss2:${u.id}`, now() + 3_600_000)
+        note(u.id, 'safe', '비밀번호는 맞았는데 6자리가 틀린 로그인이 있었어요. 내가 한 일이 아니면 지금 비밀번호를 바꿔 주세요.', '#/settings')
+      }
+      fail(401, 'code2', '6자리가 맞지 않아요. 인증 앱의 지금 숫자나 예비 코드를 넣어 주세요', { need2fa: true })
+    }
     if (bi >= 0) {
       bk.splice(bi, 1)
       run('UPDATE users SET login_backup = ? WHERE id = ?', JSON.stringify(bk), u.id)
@@ -940,13 +959,15 @@ on('POST', '/api/me/leave', async (ctx) => {
   if (u.role === 'owner') fail(403, 'owner', '운영 책임자는 .env 에서 바꾼 뒤에 떠날 수 있어요')
   tx(() => {
     if (!b.keep) {
+      // '내 글 지우기'와 같은 방식: 내용은 바로 비우고 줄은 남겨요 (12-04 동네 시험) — 줄째 지우면 그 글에 걸린 신고가 운영실에 닫을 수 없게 남고,
+      //   글 번호가 다시 쓰여 새 글에 옛 신고 · 공감 · 고친 기록이 붙었어요 · 남은 공감 · 투표 · 저장 · 고친 기록은 정리 작업(sweep)이 지워요
       for (const x of all('SELECT id FROM posts WHERE user_id = ?', u.id)) dropMedia(x.id)
-      run('DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', u.id)
-      run('DELETE FROM posts WHERE user_id = ?', u.id)
+      run("UPDATE comments SET deleted = 1, body = '', guest_pw = NULL WHERE deleted = 0 AND post_id IN (SELECT id FROM posts WHERE user_id = ?) AND id NOT IN (SELECT target FROM reports WHERE type = 'comment')", u.id)
+      run("UPDATE posts SET deleted = 1, title = '', body = '' WHERE user_id = ?", u.id)
       run('UPDATE posts SET answer_id = NULL WHERE answer_id IN (SELECT id FROM comments WHERE user_id = ?)', u.id)
-      run('DELETE FROM comments WHERE user_id = ?', u.id)
-      run('DELETE FROM answers WHERE user_id = ?', u.id)
-      run('DELETE FROM lqs WHERE user_id = ?', u.id)
+      run("UPDATE comments SET deleted = 1, body = '' WHERE user_id = ?", u.id)
+      run("UPDATE answers SET deleted = 1, body = '' WHERE user_id = ?", u.id)
+      run("UPDATE lqs SET deleted = 1, body = '' WHERE user_id = ?", u.id)
       run('UPDATE lessons SET deleted = 1 WHERE course_id IN (SELECT id FROM courses WHERE user_id = ?)', u.id)
       run('UPDATE courses SET deleted = 1 WHERE user_id = ?', u.id)
     }
@@ -1346,6 +1367,17 @@ on('POST', '/api/report', ({ user, body: b }) => {
   if (!REASONS.includes(b.reason)) fail(400, 'reason', '무엇이 문제인지 골라 주세요')
   const r = targetRow(b.type, b.id)
   if (r.user_id === user.id) fail(400, 'mine', '내 글은 신고할 수 없어요')
+  // 읽을 수 없는 것은 신고할 수 없어요 (12-04 보안 점검): 잠긴 · 미성년자 제한 모임 안 글 · 댓글, 아직 안 올린 강의
+  //   공감(/api/react)과 같은 확인 — 사진 글은 신고 하나로 · 강의는 저작권 신고 하나로 먼저 숨어서, 모임 밖 사람이 볼 수 없는 글을 숨길 수 있었어요
+  const mid = b.type === 'post' ? r.meet_id : b.type === 'comment' ? get('SELECT meet_id FROM posts WHERE id = ?', r.post_id)?.meet_id : null
+  if (mid) meetSee(mid, user)
+  // 강의 · 강의 질문: 강의 읽기(GET /api/lessons/:id)와 같은 규칙 — 지운 것 · 닫은 것 · 숨긴 것은 그 강의를 쓴 사람만 봐요
+  if (b.type === 'lesson' || b.type === 'lq') {
+    const l = get('SELECT l.open, l.hidden, l.deleted, c.user_id AS cuser, c.hidden AS chidden, c.deleted AS cdeleted FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ?', b.type === 'lesson' ? r.id : r.lesson_id)
+    if (!l || l.deleted || l.cdeleted || ((!l.open || l.hidden || l.chidden) && l.cuser !== user.id)) fail(404, 'gone', '없는 글이에요')
+  }
+  // 채팅: 그 방에 들어갈 수 있는 사람만 (모임 공부방은 모임 사람 · 비공개 방은 그 방 사람) — 채팅 켜기 · 세 사람 조건은 안 봐요(봤던 것을 나중에 신고해도 돼요)
+  if (b.type === 'chat' && !roomName(user, r.room)) fail(404, 'gone', '없는 글이에요')
   limit(`report:${user.id}`, 30, 3_600_000)
   run('INSERT INTO reports(type, target, reporter, reason, memo, created_at) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING', b.type, r.id, user.id, b.reason, memo(b.memo, 200), now())
   if (b.reason === REASONS[0]) toGuardians('위험해 보인다는 신고가 들어왔어요. 운영실에서 먼저 봐 주세요.', `#/admin/target/${b.type}/${r.id}`)
@@ -1755,7 +1787,14 @@ on('GET', '/api/edu', ({ user, ip }) => {
     me: user ? {
       lecturer: lec,
       app: get('SELECT topic, level, status, note, created_at AS createdAt FROM lecturers WHERE user_id = ? ORDER BY id DESC LIMIT 1', user.id) || null,
-      mine: lec ? all('SELECT id, title, subject, hidden FROM courses WHERE user_id = ? AND deleted = 0 ORDER BY updated_at DESC', user.id).map((c) => ({ ...c, lessons: get('SELECT COUNT(*) n FROM lessons WHERE course_id = ? AND deleted = 0', c.id).n, open: openLessons(c.id).length })) : [],
+      // 강의 쓰기 목록 카드(1안): 누구를 위한 강의 · 마지막으로 고친 때(강의 정보나 강) · 아직 답하지 않은 질문
+      mine: lec ? all('SELECT id, title, subject, level, hidden, updated_at FROM courses WHERE user_id = ? AND deleted = 0 ORDER BY updated_at DESC', user.id).map(({ updated_at: up, ...c }) => ({
+        ...c,
+        lessons: get('SELECT COUNT(*) n FROM lessons WHERE course_id = ? AND deleted = 0', c.id).n,
+        open: openLessons(c.id).length,
+        edited: Math.max(up || 0, get('SELECT MAX(updated_at) m FROM lessons WHERE course_id = ? AND deleted = 0', c.id).m || 0),
+        wait: get('SELECT COUNT(*) n FROM lqs q JOIN lessons l ON l.id = q.lesson_id WHERE l.course_id = ? AND l.deleted = 0 AND q.deleted = 0 AND q.hidden = 0 AND q.reply IS NULL', c.id).n,
+      })) : [],
     } : null,
   }
 })
@@ -1850,8 +1889,19 @@ on('GET', '/api/courses/:id/edit', ({ user, p }) => {
   const c = myCourse(user, p.id)
   return {
     course: { id: c.id, title: c.title, subject: c.subject, level: c.level, intro: c.intro, hidden: !!c.hidden, prevId: c.prev_id || null },
-    lessons: all('SELECT * FROM lessons WHERE course_id = ? AND deleted = 0 ORDER BY no, id', c.id).map((l) => ({ id: l.id, title: l.title, blocks: blocksOf(l.body), open: !!l.open, hidden: !!l.hidden, hiddenReason: l.hidden_reason, updatedAt: l.updated_at })),
+    // 강의 쓰기 작업대(1안) '차례 한눈에': 강마다 본 사람 · 질문 · 아직 답하지 않은 질문 (강의자 화면 /api/edu/dash 와 같은 셈)
+    lessons: all('SELECT l.*, (SELECT COUNT(*) FROM lqs q WHERE q.lesson_id = l.id AND q.deleted = 0) qs, (SELECT COUNT(*) FROM lqs q WHERE q.lesson_id = l.id AND q.deleted = 0 AND q.hidden = 0 AND q.reply IS NULL) wait FROM lessons l WHERE l.course_id = ? AND l.deleted = 0 ORDER BY l.no, l.id', c.id).map((l) => ({ id: l.id, title: l.title, blocks: blocksOf(l.body), open: !!l.open, hidden: !!l.hidden, hiddenReason: l.hidden_reason, updatedAt: l.updated_at, views: l.views || 0, qs: l.qs, wait: l.wait })),
   }
+}, 'user')
+// 강 차례 바꾸기 (작업대에서 끌어서): 이 강의의 강을 빠짐없이 한 번씩 받아 1강부터 다시 매겨요 — 빠지거나 겹치면 받지 않아요
+on('POST', '/api/courses/:id/order', ({ user, p, body: b }) => {
+  lecturerOnly(user)
+  const c = myCourse(user, p.id)
+  const have = all('SELECT id FROM lessons WHERE course_id = ? AND deleted = 0', c.id).map((r) => r.id)
+  const ids = Array.isArray(b.ids) ? b.ids.slice(0, 41).map(intId) : []
+  if (ids.length !== have.length || new Set(ids).size !== ids.length || !ids.every((id) => have.includes(id))) fail(400, 'order', '차례가 맞지 않아요 · 새로 고친 뒤 다시 해 봐요')
+  tx(() => ids.forEach((id, i) => run('UPDATE lessons SET no = ? WHERE id = ?', i + 1, id)))
+  return { ok: true }
 }, 'user')
 on('DELETE', '/api/courses/:id', ({ user, p }) => {
   const c = myCourse(user, p.id)
@@ -2091,7 +2141,7 @@ on('POST', '/api/meets/:id/events', ({ user, p, body: b }) => {
   checked(title)
   const today = dayOf()
   if (!realDay(b.day) || b.day < today || b.day > addDays(today, 365)) fail(400, 'day', '오늘부터 1년 안의 날을 골라 주세요')
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time || '')) ? b.time : null
+  const time = typeof b.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time) ? b.time : null
   if (get('SELECT COUNT(*) n FROM meet_events WHERE meet_id = ? AND day >= ?', m.id, today).n >= 20) fail(400, 'many', '다가오는 일정은 20개까지예요')
   limit(`mev:${user.id}`, 20, DAY)
   const id = run('INSERT INTO meet_events(meet_id, title, day, time, created_by, created_at) VALUES(?, ?, ?, ?, ?, ?)', m.id, title, b.day, time, user.id, now()).lastInsertRowid
@@ -2362,7 +2412,7 @@ on('POST', '/api/admin/reports/bulk', ({ user, body: b }) => {
   let done = 0
   tx(() => {
     for (const it of items) {
-      const tb = TABLE[it?.type]
+      const tb = typeof it?.type === 'string' ? TABLE[it.type] : null
       const id = Number(it?.id)
       if (!tb || !Number.isInteger(id) || !get("SELECT 1 FROM reports WHERE type = ? AND target = ? AND status = 'open'", it.type, id)) continue
       const r = get(`SELECT * FROM ${tb} WHERE id = ?`, id)
@@ -2387,7 +2437,8 @@ on('POST', '/api/admin/flag-ok', ({ user, body: b }) => {
 }, 'staff')
 on('GET', '/api/admin/messages', () => ({ list: all("SELECT m.*, u.kind, u.animal, u.mod, u.rank, u.status AS ustatus FROM messages m LEFT JOIN users u ON u.id = m.user_id ORDER BY m.status = 'open' DESC, m.id DESC LIMIT 100").map((m) => ({ id: m.id, title: m.title, body: m.body, createdAt: m.created_at, status: m.status, author: m.user_id ? author(m) : { left: true, name: '떠난 회원' }, userId: m.user_id })) }), 'staff')
 on('POST', '/api/admin/messages/:id/done', ({ user, p }) => {
-  run("UPDATE messages SET status = 'done', handled_by = ?, handled_at = ? WHERE id = ?", user.id, now(), intId(p.id))
+  // 없는 쪽지에 '처리함' 기록이 남지 않게 (12-04 동네 시험)
+  if (!run("UPDATE messages SET status = 'done', handled_by = ?, handled_at = ? WHERE id = ?", user.id, now(), intId(p.id)).changes) fail(404, 'gone', '없는 쪽지예요')
   audit(user.id, 'message-done', `message:${p.id}`)
   return { ok: true }
 }, 'staff')
@@ -2590,6 +2641,8 @@ on('POST', '/api/admin/2fa/verify', ({ user, body: b }) => {
   staffOnly(user)
   if (!user.totp_enc) fail(400, 'setup', '먼저 OTP 앱을 연결해 주세요')
   limit(`mfa:${user.id}`, 5, 5 * 60_000, '여러 번 틀렸어요. 5분 뒤에 다시 넣어 주세요')
+  // 하루 30번까지: 로그인을 훔친 사람이 5분에 5번씩 몇 주 동안 6자리를 맞혀 보지 못하게 (12-04 보안 점검)
+  limit(`mfad:${user.id}`, 30, DAY, '오늘 6자리를 너무 많이 넣었어요. 내일 다시 하거나 운영 책임자에게 OTP 연결을 지워 달라고 해 주세요')
   const code = String(b.code || '').replace(/\D/g, '')
   const secret = TOTPBOX.open(user.totp_enc)
   const t = now()
@@ -2778,7 +2831,7 @@ on('POST', '/api/admin/questions/suggest/:id', ({ user, p, body: b }) => {
   const s = get("SELECT * FROM qsuggest WHERE id = ? AND status = 'open'", intId(p.id))
   if (!s) fail(404, 'gone', '이미 끝난 제안이에요')
   if (b.action === 'day') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.day || '') || b.day < dayOf()) fail(400, 'day', '오늘이나 그 뒤 날짜를 골라 주세요')
+    if (typeof b.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || b.day < dayOf()) fail(400, 'day', '오늘이나 그 뒤 날짜를 골라 주세요')
     tx(() => {
       run('UPDATE questions SET day = NULL WHERE day = ?', b.day)
       run('INSERT INTO questions(text, day) VALUES(?, ?)', s.text, b.day)
@@ -2898,7 +2951,7 @@ on('GET', '/api/admin/questions', () => {
   return { days: Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((d) => ({ day: d, ...questionOf(d), fixed: !!get('SELECT 1 FROM questions WHERE day = ?', d) })), pool: all('SELECT id, text FROM questions WHERE day IS NULL ORDER BY id'), suggestions: all("SELECT s.*, u.kind, u.animal, u.mod, u.rank, u.status AS ustatus FROM qsuggest s JOIN users u ON u.id = s.user_id WHERE s.status = 'open' ORDER BY s.id").map((s) => ({ id: s.id, text: s.text, createdAt: s.created_at, author: author(s) })) }
 }, 'staff')
 on('POST', '/api/admin/questions', ({ user, body: b }) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.day || '') || b.day < dayOf()) fail(400, 'day', '오늘이나 그 뒤 날짜를 골라 주세요')
+  if (typeof b.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.day) || b.day < dayOf()) fail(400, 'day', '오늘이나 그 뒤 날짜를 골라 주세요')
   const text = b.id ? null : str(b.text, 60, '질문')
   tx(() => {
     run('UPDATE questions SET day = NULL WHERE day = ?', b.day)
@@ -2941,7 +2994,7 @@ on('DELETE', '/api/admin/notice', ({ user }) => {
 on('POST', '/api/admin/season', ({ user, body: b }) => {
   const name = str(b.name, 12, '시즌 이름')
   const today = dayOf()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.until || '') || b.until < today || b.until > addDays(today, 366)) fail(400, 'until', '오늘부터 1년 안의 날짜를 골라 주세요')
+  if (typeof b.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(b.until) || b.until < today || b.until > addDays(today, 366)) fail(400, 'until', '오늘부터 1년 안의 날짜를 골라 주세요') // 배열(['2026-12-11'])이 시즌 설정에 그대로 저장되던 것 (12-04)
   const goal = Number(b.goal)
   if (!Number.isInteger(goal) || goal < 1 || goal > 100000) fail(400, 'goal', '목표는 1~100,000시간 사이로 정해 주세요')
   const old = seasonOut()
@@ -3193,6 +3246,8 @@ function sweep() {
       run("UPDATE users SET status = 'ok', until = NULL, reason = NULL WHERE id = ?", u.id)
       note(u.id, 'mod', '쉬는 기간이 끝났어요. 다시 글 · 댓글을 쓸 수 있어요.')
     }
+    // 대상이 없어진 열린 신고(예전 '모두 지우고 떠나기'가 줄째 지운 글 등)는 닫아요 — 운영실에서 열 수도 닫을 수도 없이 쌓이고, 담당 어른 알림만 가던 것 (12-04)
+    for (const [type, tb] of Object.entries(TABLE)) run(`UPDATE reports SET status = 'dismissed', result = 'gone', handled_at = ? WHERE type = ? AND status = 'open' AND target NOT IN (SELECT id FROM ${tb})`, t, type)
     // 48시간 넘게 처리하지 못한 신고는 담당 어른에게 한 번 알려요
     for (const r of all("SELECT DISTINCT type, target FROM reports WHERE status = 'open' AND escalated = 0 AND created_at < ?", t - 2 * DAY)) {
       run("UPDATE reports SET escalated = 1 WHERE type = ? AND target = ? AND status = 'open'", r.type, r.target)
@@ -3214,7 +3269,7 @@ function sweep() {
     // 지워진 글 · 댓글 · 답에 붙은 공감 스티커는 함께 지워요 ('받은 스티커' 수에 지운 글이 남지 않게)
     for (const [type, tb] of [['post', 'posts'], ['comment', 'comments'], ['answer', 'answers']]) run(`DELETE FROM reactions WHERE type = ? AND target NOT IN (SELECT id FROM ${tb} WHERE deleted = 0)`, type)
     run("DELETE FROM reactions WHERE type NOT IN ('post', 'comment', 'answer')")
-    run("DELETE FROM edits WHERE (type = 'post' AND target IN (SELECT id FROM posts WHERE deleted = 1)) OR (type = 'comment' AND target IN (SELECT id FROM comments WHERE deleted = 1))")
+    run("DELETE FROM edits WHERE (type = 'post' AND target NOT IN (SELECT id FROM posts WHERE deleted = 0)) OR (type = 'comment' AND target NOT IN (SELECT id FROM comments WHERE deleted = 0))") // 지운 것 · 없어진 것 모두 (12-04)
     backup()
   } catch (e) {
     console.error('[모여봄] 정리하다 문제가 생겼어요:', e.message)

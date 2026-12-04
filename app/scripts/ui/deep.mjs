@@ -9,7 +9,7 @@ import { TEST, browserKit, chromium, client, contrast, kstDay, member, startServ
 const DEV = { phone360: [360, 780, true], phone390: [390, 844, true], tabP: [820, 1180, true], tabL: [1180, 820, true], pc: [1440, 900, false] }
 const pick = process.argv.slice(2).filter((x) => DEV[x])
 const want = (d) => !pick.length || pick.includes(d)
-const srv = await startServer({ STAFF_2FA: 'off' })
+const srv = await startServer({ STAFF_2FA: 'off', CLUB_NAME: 'Team hatility', SOURCE_URL: 'https://github.com/hatility/Moyeobom' }) // 푸터까지 실제처럼 (12-04)
 const { BASE } = srv
 try {
   const owner = client(BASE)
@@ -34,7 +34,7 @@ try {
   await longest((t) => me('POST', '/api/study/rooms', { name: t, intro: t }), [40, 30, 24, 20, 16, 12, 10, 8])
   const sess = (await me('GET', '/api/me/sessions')).list[0].id
   await longest((t) => me('POST', `/api/me/sessions/${sess}/name`, { label: t, name: t }), [40, 30, 24, 20, 16, 12])
-  const meet = (await me('POST', '/api/meets', { name: '기말 수학 스터디', intro: '매주 모의고사 한 회씩 풀어요', study: true })).id
+  const meet = (await me('POST', '/api/meets', { name: '기말 수학 스터디반', intro: '매주 모의고사 한 회씩 풀어요', study: true }).catch(async (e) => { if (!/ 409 /.test(e.message)) throw e; return (await me('GET', '/api/meets')).list.find((m) => m.name === '기말 수학 스터디반') })).id // 동네 시험(BASE_URL)에는 같은 이름이 이미 있을 수 있어요
   await longest((t) => bread('POST', '/api/meets', { name: t, intro: W(120), study: true }), [40, 30, 24, 20, 16, 12])
   await bread('POST', `/api/meets/${meet}/join`, {})
   await me('POST', `/api/meets/${meet}/events`, { title: '모의고사 1회 풀기', day: kstDay(2), time: '19:00' })
@@ -49,19 +49,23 @@ try {
   await longest((t) => me('POST', '/api/posts', { topic: '#공부', tag: '잡담', title: t, body: `${t} ${W(60)}` }), [80, 60, 50, 40, 30])
   await longest((t) => me('POST', '/api/answers', { body: t }), [200, 120, 80, 60, 40])
   await bread('POST', '/api/answers', { body: '시험 끝나면 늦잠!' }).catch(() => {})
-  await owner('POST', '/api/admin/notice', { title: '12월 10일 밤 점검', text: '12월 10일 밤 10시부터 30분 동안 점검해요', body: '점검하는 동안에는 글을 읽을 수만 있어요.' })
+  await owner('POST', '/api/admin/notice', { title: '12월 10일 밤 점검', text: '12월 10일 밤 10시부터 30분 동안 점검해요', body: '점검하는 동안에는 글을 읽을 수만 있어요.' }).catch((e) => { if (!/ 400 \{"error":"many"/.test(e.message)) throw e }) // 동네 시험에는 공지 5개가 이미 걸려 있을 수 있어요
   await longest((t) => owner('POST', '/api/admin/notice', { title: t, text: W(100), body: `${W(160)}\n\nhttps://example.com/${'b'.repeat(150)}` }), [30, 24, 20, 16])
-  await owner('POST', '/api/admin/boards', { tag: '기말고사', desc: '시험 범위 · 공부법 · 응원 한마디', color: '#4F86F0' })
+  await owner('POST', '/api/admin/boards', { tag: '기말고사', desc: '시험 범위 · 공부법 · 응원 한마디', color: '#4F86F0' }).catch((e) => { if (!/ 409 /.test(e.message)) throw e }) // 동네 시험(BASE_URL)에는 이미 있어요
   await owner('POST', '/api/admin/season', { name: '기말 시즌', until: kstDay(14), goal: 500 })
   await longest((t) => owner('POST', '/api/admin/faq', { q: t, a: `${t} ${W(100)}` }), [120, 80, 60, 40])
   await me('POST', '/api/report', { type: 'post', id: p1, reason: (await me('GET', '/api/me')).config.reasons[0] }).catch(() => {})
   await me('POST', '/api/study/chat', { on: true }).catch(() => {})
   await longest((t) => me('POST', '/api/study/room/all/chat', { body: t }), [200, 120, 80, 60])
   const course = (await me('GET', '/api/edu')).courses[0]
+  // 강의 쓰기 작업대(1안 · 12-04): 운영 책임자의 강의로 목록 · 강의 정보 · 강 쓰기 · 새 강 — 운영 책임자 로그인으로 돌아요 (강의가 없으면 목록만)
+  const oc = (await owner('GET', '/api/edu')).me?.mine?.[0]
+  const ol = oc && (await owner('GET', `/api/courses/${oc.id}/edit`)).lessons[0]
+  const LECT = ['#/lecture', ...(oc ? [`#/lecture/${oc.id}`, `#/lecture/${oc.id}/new`] : []), ...(ol ? [`#/lecture/${oc.id}/${ol.id}`] : [])]
   await longest((t) => me('POST', `/api/lessons/${course.lessons[0].id}/questions`, { body: t }), [300, 200, 120])
   const MEMBER = ['#/feed', '#/topics', '#/feed/%23공부', `#/post/${p1}`, '#/write', '#/search', '#/search/수학', '#/answers', '#/meets', `#/meet/${meet}`, `#/meetinfo/${meet}`, '#/meetcal', '#/study', '#/rooms', '#/room/all', '#/studylog', '#/planner', '#/exam', '#/stats', '#/month', '#/today', '#/tasks', '#/vocab', '#/vocabtest', '#/timetable', '#/timer', '#/subjgoals', '#/week', '#/edu', `#/course/${course.id}`, `#/lesson/${course.lessons[0].id}`, '#/wrongs', '#/roadmap', '#/lnotes', '#/tracks', '#/teach', '#/me', '#/settings', '#/noti', '#/mycomments', '#/myanswers', '#/calendar', '#/myreports', '#/myaccepted', '#/timeline', '#/saves', '#/notices', '#/help', '#/news', '#/hello', '#/welcome', '#/safety', '#/parents', '#/teachers', '#/lecguide', '#/easyprivacy', '#/staff', '#/status', '#/seasons', '#/boards', '#/proofs', '#/openq', '#/rules', '#/about', '#/terms', '#/privacy', '#/youth', '#/ai', '#/eopneun-jjok', '#/post/999999']
   const GUEST = ['#/feed', `#/post/${p1}`, '#/topics', '#/meets', `#/meet/${meet}`, '#/search', '#/login', '#/signup', '#/recover', '#/edu', `#/lesson/${course.lessons[0].id}`, '#/study', '#/help', '#/notices', '#/about', '#/eopneun-jjok']
-  const ADMIN = ['#/admin', '#/admin/stats', '#/admin/reportstats', '#/admin/weekly', '#/admin/reports', '#/admin/messages', '#/admin/pending', '#/admin/appeals', '#/admin/edu', '#/admin/meets', '#/admin/prof', '#/admin/rooms', '#/admin/members', `#/admin/member/${meId}`, `#/admin/usertl/${meId}`, '#/admin/questions', '#/admin/orgs', '#/admin/media', '#/admin/boards', '#/admin/ncal', '#/admin/qpack', '#/admin/faq', '#/admin/words', '#/admin/proflab', '#/admin/audit', '#/admin/law', '#/admin/system', '#/admin/guide']
+  const ADMIN = ['#/admin', '#/admin/stats', '#/admin/reportstats', '#/admin/weekly', '#/admin/reports', '#/admin/messages', '#/admin/pending', '#/admin/appeals', '#/admin/edu', '#/admin/meets', '#/admin/prof', '#/admin/rooms', '#/admin/members', `#/admin/member/${meId}`, `#/admin/usertl/${meId}`, '#/admin/questions', '#/admin/orgs', '#/admin/media', '#/admin/boards', '#/admin/ncal', '#/admin/qpack', '#/admin/faq', '#/admin/words', '#/admin/proflab', '#/admin/audit', '#/admin/law', '#/admin/system', '#/admin/guide', ...LECT]
   const only = (process.env.ROUTES || '').split(',').filter(Boolean)
   const QUICK = !!process.env.QUICK || only.length > 0 // 일부 쪽만 볼 때는 밝게 한 바퀴만
   if (only.length) for (const L of [MEMBER, GUEST, ADMIN]) L.splice(0, L.length, ...L.filter((r) => only.some((o) => decodeURIComponent(r).includes(o))))
@@ -74,7 +78,7 @@ try {
 
   // 한 화면을 재요 (브라우저 안에서 돌아요)
   const deep = (touch) => {
-    const out = { text: [], eng: [], cover: [], spill: [], edge: [], gap: [], rowh: [], btn: [], squeeze: [], h1: [], img: [], scroll: [], cursor: [], empty: [], dup: [], clip: [] }
+    const out = { text: [], eng: [], cover: [], spill: [], edge: [], gap: [], rowh: [], btn: [], squeeze: [], h1: [], img: [], scroll: [], cursor: [], empty: [], dup: [], clip: [], bleed: [], cut: [] }
     const cls = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).filter((c) => !/^(on|off|now|done|cur|busy|live|stud|mt\d+|mb\d+|f1|sp)$/.test(c)).slice(0, 3).join('.')}` : ''}`
     const where = (el) => { const p = el.closest('.card, .acard, .tbl, .top, .sheet, nav, header, footer, .hdin, .ptop, #tb, #nav, #rail'); return p && p !== el ? `${cls(p)} > ${cls(el)}` : cls(el) }
     const seen = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0' && !el.closest('[hidden], [aria-hidden="true"]') }
@@ -177,11 +181,30 @@ try {
     const ids = {}
     for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1
     for (const [k, v] of Object.entries(ids)) if (v > 1) out.dup.push(`#${k} ×${v}`)
-    // 7) 말줄임표 없이 잘린 글자 (긴 글자를 넣었을 때)
+    // 7) 말줄임표 없이 잘린 글자 (긴 글자를 넣었을 때 · 1px 로 숨긴 글자는 빼요 — 자리표 .ssub · 12-04)
     for (const el of document.querySelectorAll('#main *, #layer *, #rail *')) {
       if (!seen(el) || ![...el.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())) continue
       const cs = getComputedStyle(el)
-      if (el.scrollWidth > el.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && !el.closest('.mz, .ell, .ell2, .sr1')) out.clip.push(`${where(el)} "${el.textContent.trim().slice(0, 14)}"`)
+      if (el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && !el.closest('.mz, .ell, .ell2, .sr1')) out.clip.push(`${where(el)} "${el.textContent.trim().slice(0, 14)}"`)
+      // 8) 칸 밖으로 삐져나온 글자: 자기 상자나 바로 위 상자를 넘어 옆 칸에 닿아요 (자르지 않는 상자라 위 검사에는 안 잡혀요 · 12-04 audit 와 같은 기준)
+      if (!/absolute|fixed/.test(cs.position) && !el.closest('.sr1, .ssub') && !scrollsX(el)) {
+        const rg = document.createRange()
+        rg.selectNodeContents(el)
+        const tr = rg.getBoundingClientRect()
+        let c = el.parentElement
+        while (c && /^(inline|contents)$/.test(getComputedStyle(c).display)) c = c.parentElement
+        const own = cs.display !== 'inline' && cs.overflowX === 'visible', er = el.getBoundingClientRect()
+        const L = own || cs.display === 'inline' ? tr.left : Math.max(tr.left, er.left), R = own || cs.display === 'inline' ? tr.right : Math.min(tr.right, er.right)
+        const over = (b) => { const r = b.getBoundingClientRect(); return Math.max(r.left - L, R - r.right) }
+        const o = Math.max(own ? over(el) : 0, c && getComputedStyle(c).overflowX === 'visible' ? over(c) : 0)
+        if (tr.width > 1 && o > 1.5) out.bleed.push(`${where(el)} "${el.textContent.trim().slice(0, 14)}" ${Math.round(o)}px`)
+      }
+    }
+    // 9) 화면 끝에 잘린 단추 · 링크: 위 상자가 잘라서 '옆으로 넘침'에는 안 잡혀요 (12-04 휴대폰 머리줄 '알림' · '가입') — 옆으로 미는 줄 안은 빼요
+    for (const el of document.querySelectorAll('a[href], a[data-act], a[data-sheet], button, [role=button], [role=tab]')) {
+      if (!seen(el)) continue
+      const r = el.getBoundingClientRect()
+      if ((r.right > W + 1 || r.left < -1) && !scrollsX(el)) out.cut.push(`${where(el)} "${((el.innerText || '').trim() || el.getAttribute('aria-label') || '').slice(0, 12)}" ${Math.round(r.left)}~${Math.round(r.right)} / 화면 ${W}`)
     }
     return out
   }
@@ -312,7 +335,7 @@ try {
   }
   await br.close()
 
-  const T = { wide: '옆으로 넘침', text: '글자 이상', empty: '거의 빈 화면', cover: '겹친 단추', spill: '말줄임표 없이 잘린 글 (자르는 상자 밖으로 나감)', clip: '말줄임표 없이 잘린 글자', edge: '화면 끝에 붙은 글 (4px 안)', gap: '붙은 · 겹친 상자', rowh: '같은 줄 단추 높이가 다름', btn: '단추 글자가 단추보다 김', squeeze: '눌려서 한 글자씩 꺾인 글', h1: '큰 제목이 하나가 아님', img: '깨진 그림', scroll: '두 겹 스크롤', cursor: '누르는 곳인데 손 모양이 아님 (아이폰에서 안 눌릴 수 있음)', dup: '겹친 id', net: '서버가 거절한 요청 · 끊긴 요청', dead: '죽은 링크', gate: '손님이 누르면 로그인으로 가는 링크', lowc: '밝게 대비 모자람', lowd: '어둡게 대비 모자람', eng: '영어 낱말 (눈으로 볼 것)' }
+  const T = { cut: '화면 끝에 잘린 단추 · 링크', bleed: '칸 밖으로 삐져나온 글자 (옆 칸에 닿음)', wide: '옆으로 넘침', text: '글자 이상', empty: '거의 빈 화면', cover: '겹친 단추', spill: '말줄임표 없이 잘린 글 (자르는 상자 밖으로 나감)', clip: '말줄임표 없이 잘린 글자', edge: '화면 끝에 붙은 글 (4px 안)', gap: '붙은 · 겹친 상자', rowh: '같은 줄 단추 높이가 다름', btn: '단추 글자가 단추보다 김', squeeze: '눌려서 한 글자씩 꺾인 글', h1: '큰 제목이 하나가 아님', img: '깨진 그림', scroll: '두 겹 스크롤', cursor: '누르는 곳인데 손 모양이 아님 (아이폰에서 안 눌릴 수 있음)', dup: '겹친 id', net: '서버가 거절한 요청 · 끊긴 요청', dead: '죽은 링크', gate: '손님이 누르면 로그인으로 가는 링크', lowc: '밝게 대비 모자람', lowd: '어둡게 대비 모자람', eng: '영어 낱말 (눈으로 볼 것)' }
   let kinds = 0
   for (const [kind, title] of Object.entries(T)) {
     const rows = Object.entries(all).filter(([k]) => k.startsWith(`${kind}|`)).map(([, v]) => v).sort((a, b) => b.n - a.n)

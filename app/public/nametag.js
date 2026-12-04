@@ -119,7 +119,8 @@ const BREADS = {
    eyes: [[41, 60], [59, 60]], mouth: [50, 66], blush: [[35, 67], [65, 67]] },
  '크림빵': { base: e(50, 60, 32, 23, '#E3AE6A') + p('M27 50Q50 34 73 50Q50 44 27 50Z', '#FFF6DC') + e(50, 70, 26, 10, '#E9B977', ' opacity=".5"'),
    eyes: [[42, 61], [58, 61]], mouth: [50, 67], blush: [[36, 67], [64, 67]] },
- '멜론빵': { base: '<defs><clipPath id="mb-melon"><circle cx="50" cy="58" r="30"/></clipPath></defs>' + c(50, 58, 30, '#F2CD6E') + `<g clip-path="url(#mb-melon)">${st(Array.from({ length: 9 }, (_, k) => { const o = (k - 4) * 11; return `M${10 + o} 20L${90 + o} 100M${90 - o} 20L${10 - o} 100`; }).join(''), '#DDB04E', 2)}</g>`,
+ // 무늬 틀 id 도 그림마다 다르게(아래 draw 와 같은 까닭): 한 id 를 나눠 쓰면 첫 멜론빵이 숨은 칸에 있을 때 다른 멜론빵의 격자 무늬가 빵 밖으로 번졌어요 (12-04)
+ '멜론빵': { base: () => { const k = 'mbm' + ++MB_CLIP; return `<defs><clipPath id="${k}"><circle cx="50" cy="58" r="30"/></clipPath></defs>` + c(50, 58, 30, '#F2CD6E') + `<g clip-path="url(#${k})">${st(Array.from({ length: 9 }, (_, k) => { const o = (k - 4) * 11; return `M${10 + o} 20L${90 + o} 100M${90 - o} 20L${10 - o} 100`; }).join(''), '#DDB04E', 2)}</g>`; },
    eyes: [[42, 60], [58, 60]], mouth: [50, 66], blush: [[36, 66], [64, 66]] },
  '붕어빵': { base: p('M16 58C22 40 46 33 62 39L82 28Q86 44 81 58Q86 72 82 88L62 77C46 83 22 76 16 58Z', '#D9933F') + p('M40 37Q50 28 60 37Z', '#C97F2F') + st('M46 50q4 4 0 8M55 48q4 4 0 8M64 50q4 4 0 8M50 60q4 4 0 8M59 60q4 4 0 8', '#B8752B', 2),
    eyes: [[26, 53], [35, 53]], er: 3, mouth: [30.5, 60], blush: [[22, 59], [39, 59]] },

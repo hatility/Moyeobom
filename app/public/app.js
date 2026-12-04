@@ -162,7 +162,7 @@ function toast(m, tone = '') {
     paintToast()
   }, 2800)
 }
-// 5초 되돌리기: 지운 것(할 일 · D-day · 저장 · 구독 · 차단 풀기 · 키워드)을 알림 판의 '되돌리기'로 바로 되살려요
+// 5초 되돌리기: 지운 것(할 일 · D‑day · 저장 · 구독 · 차단 풀기 · 키워드)을 알림 판의 '되돌리기'로 바로 되살려요
 function undoToast(m, fn) {
   S.toast = m
   S.tone = 'ok'
@@ -178,7 +178,7 @@ function undoToast(m, fn) {
 function paintToast() {
   const el = $('#toast')
   el.classList.toggle('un', !!(S.undo && S.toast))
-  if (S.undo && S.toast) el.innerHTML = `<span>${esc(S.toast)}</span><a data-act="undo">되돌리기</a>`
+  if (S.undo && S.toast) el.innerHTML = `<span>${esc(S.toast)}</span><a data-act="undo" role="button" tabindex="0">되돌리기</a>` // 화면을 다시 그리지 않고 띄울 때도 Tab 으로 닿게 직접 적어요
   else el.textContent = S.toast
   el.dataset.tone = S.toast ? S.tone || toneOf(S.toast) : ''
 }
@@ -196,10 +196,10 @@ const ANAV = () => [
   ['운영', [['기록', 'history', '#/admin/audit'], ['수사기관 요청', 'scale', '#/admin/law', S.counts.law], ['시스템', 'server', '#/admin/system'], ['운영 안내서', 'book-marked', '#/admin/guide']]],
 ]
 const ATOP = () => `<div class="atop"><span class="logo">운영실</span><span class="sp"></span><span class="xs">${NAME(S.me)} · ${S.me.role === 'owner' ? '운영 책임자' : S.me.guardian ? '청소년 보호 담당' : '운영진'}</span><a class="btn sm gh" href="#/feed">사이트로</a></div>`
-// 운영실 시즌 카드: 오늘 띠에 시즌 이름 · D-day · 모두 합친 공부 시간이 보여요 (사람마다 숫자는 없어요)
+// 운영실 시즌 카드: 오늘 띠에 시즌 이름 · D‑day · 모두 합친 공부 시간이 보여요 (사람마다 숫자는 없어요)
 const seasonCard = () => {
   const s = S.season
-  return `<div class="acard"><div class="ach"><b>시즌 · 모두의 목표</b></div><div class="xs">오늘 띠에 시즌 이름 · D-day · 모두 합친 공부 시간이 보여요 · 사람마다 숫자는 보여 주지 않아요</div>${s ? `<div class="note bl mt8">${esc(s.name)} · ${esc(s.until)}까지 (${s.left ? `D-${s.left}` : 'D-day'}) · ${Math.floor(s.mins / 60).toLocaleString()} / ${s.goal.toLocaleString()}시간</div>` : ''}<div class="lbl2">이름</div><input class="in" data-bind="form.sname" value="${esc(S.form.sname ?? s?.name ?? '')}" maxlength="12" placeholder="예: 시험 시즌 · 방학 시즌"><div class="row mt8" style="gap:8px;align-items:flex-end"><div class="f1"><div class="lbl2" style="margin-top:0">끝나는 날</div><input class="in" type="date" data-bind="form.suntil" value="${esc(S.form.suntil ?? s?.until ?? '')}" aria-label="끝나는 날"></div><div class="f1"><div class="lbl2" style="margin-top:0">목표 (시간)</div><input class="in" type="number" inputmode="numeric" min="1" max="100000" data-bind="form.sgoal" value="${esc(S.form.sgoal ?? s?.goal ?? '')}" placeholder="1000" aria-label="목표 시간"></div></div><div class="row mt8"><button class="btn" data-act="aSeason">${s ? '시즌 고치기' : '시즌 열기'}</button>${s ? '<button class="btn gh" data-act="aSeasonOff">시즌 끝내기</button>' : ''}</div><div class="xs mt8">고쳐도 시작한 날은 그대로예요 · 새로 세려면 끝낸 뒤 다시 열어요</div></div>`
+  return `<div class="acard"><div class="ach"><b>시즌 · 모두의 목표</b></div><div class="xs">오늘 띠에 시즌 이름 · D‑day · 모두 합친 공부 시간이 보여요 · 사람마다 숫자는 보여 주지 않아요</div>${s ? `<div class="note bl mt8">${esc(s.name)} · ${esc(s.until)}까지 (${s.left ? `D-${s.left}` : 'D‑day'}) · ${Math.floor(s.mins / 60).toLocaleString()} / ${s.goal.toLocaleString()}시간</div>` : ''}<div class="lbl2">이름</div><input class="in" data-bind="form.sname" value="${esc(S.form.sname ?? s?.name ?? '')}" maxlength="12" placeholder="예: 시험 시즌 · 방학 시즌"><div class="row mt8" style="gap:8px;align-items:flex-end"><div class="f1"><div class="lbl2" style="margin-top:0">끝나는 날</div><input class="in" type="date" data-bind="form.suntil" value="${esc(S.form.suntil ?? s?.until ?? '')}" aria-label="끝나는 날"></div><div class="f1"><div class="lbl2" style="margin-top:0">목표 (시간)</div><input class="in" type="number" inputmode="numeric" min="1" max="100000" data-bind="form.sgoal" value="${esc(S.form.sgoal ?? s?.goal ?? '')}" placeholder="1000" aria-label="목표 시간"></div></div><div class="row mt8"><button class="btn" data-act="aSeason">${s ? '시즌 고치기' : '시즌 열기'}</button>${s ? '<button class="btn gh" data-act="aSeasonOff">시즌 끝내기</button>' : ''}</div><div class="xs mt8">고쳐도 시작한 날은 그대로예요 · 새로 세려면 끝낸 뒤 다시 열어요</div></div>`
 }
 // ── 커뮤니티 조각: 말머리 색 · 새 글(1시간) N · 목록 한 줄 · 카드 · 공지 줄 · 이번 주 모여봄 · 불러오는 동안 뼈대 ──
 const TAGC = { 잡담: '#6B7280', 질문: '#3A6FD8', 정보: '#2F9A5E', 후기: '#B07D00', 인증: '#E2487B', 투표: '#7B5BD6', 공지: '#1F1D24' }
@@ -283,7 +283,7 @@ function rich(src) {
       continue
     }
     close()
-    if (line.startsWith('## ')) out.push(`<h3>${inl(line.slice(3))}</h3>`)
+    if (line.startsWith('## ')) out.push(`<h2>${inl(line.slice(3))}</h2>`) // 글 제목(h1) 바로 아래 단계 — h3 이면 제목 순서가 한 단계 건너뛰어요 (12-04)
     else if (line.startsWith('&gt; ') || line === '&gt;') out.push(`<blockquote>${inl(line.slice(5))}</blockquote>`)
     else if (/^-{3,}$/.test(line.trim())) out.push('<hr>')
     else out.push(line.trim() ? `<p>${inl(line)}</p>` : '<p class="gap"></p>')
@@ -411,7 +411,7 @@ const MEET_PAGE = 30
 const meetCard = (m) =>`<a class="mcard" href="#/meet/${m.id}"><div class="mct">${MICO(m, true)}<div class="f1 mcw"><div class="mcn"><b>${esc(m.name)}</b>${m.locked ? `<span class="mh" style="--tg:#6A4BC4">${ic('lock')} 잠김</span>` : ''}${m.adult ? '<span class="mh" style="--tg:#C2306A">19+</span>' : ''}${m.myRole ? `<span class="mh" style="--tg:#2F9A5E">${ROLEM[m.myRole]}</span>` : m.myStatus === 'wait' ? '<span class="mh" style="--tg:#B07D00">신청 중</span>' : ''}${m.status === 'wait' ? '<span class="mh" style="--tg:#B07D00">운영진 확인 중</span>' : m.status === 'no' ? '<span class="mh" style="--tg:#C2306A">열지 않기로 했어요</span>' : ''}</div><p class="mci">${esc(m.intro || (m.locked ? '들어간 사람끼리 이야기해요' : '누구나 읽을 수 있어요'))}</p>${m.status === 'no' && m.reason ? `<p class="mci" style="color:#C2306A">이유: ${esc(m.reason)}</p>` : ''}${m.lastTitle ? `<p class="mclast">${ic('message-square')}<span class="ell">${esc(m.lastTitle)}</span></p>` : ''}</div></div><div class="mcs"><span>${ic('users')} ${m.members}명</span><span>${ic('messages-square')} 이야기 ${m.posts}</span>${m.study ? `<span>${ic('timer')} 공부방</span>` : ''}<span class="sp">${m.last ? when(m.last) : '아직 조용해요'}</span></div></a>`
 const meetLine = (m) => `<a class="row2 mline" href="#/meet/${m.id}"><div class="l1">${MICO(m)}<b class="ttl">${esc(m.name)}</b>${m.adult ? '<span class="mh" style="--tg:#C2306A">19+</span>' : ''}${m.myRole ? `<span class="mh" style="--tg:#2F9A5E">${ROLEM[m.myRole]}</span>` : m.myStatus === 'wait' ? '<span class="mh" style="--tg:#B07D00">신청 중</span>' : ''}${m.status === 'wait' ? '<span class="mh" style="--tg:#B07D00">운영진 확인 중</span>' : m.status === 'no' ? '<span class="mh" style="--tg:#C2306A">열지 않기로 했어요</span>' : ''}</div><div class="l2"><span class="ell">${esc(m.intro || (m.locked ? '들어간 사람끼리 이야기해요' : '누구나 읽을 수 있어요'))}</span></div><div class="l2"><span>${ic('users')} ${m.members}명</span><span>이야기 ${m.posts}</span>${m.study ? `<span>${ic('timer')} 공부방</span>` : ''}<span class="sp">${when(m.last)}</span></div>${m.status === 'no' && m.reason ? `<div class="xs" style="color:#C2306A">이유: ${esc(m.reason)}</div>` : ''}</a>`
 const stickerRow = (type, id, counts, mine) => `<div class="stks">${STK.map((s) => `<a class="stk${mine === s.k ? ' on' : ''}" data-act="react" data-v="${type}|${id}|${s.k}">${SBUB(s, mine === s.k)} ${s.k}${counts[s.k] ? ` ${counts[s.k]}` : ''}</a>`).join('')}</div>`
-const GUEST_RAIL = `<h4>모여봄은</h4><div class="t" style="line-height:1.9">${ic('check')} 실명은 잠가 두고 동물 이름표로<br>${ic('check')} 매일 오늘의 질문에 한 줄<br>${ic('check')} 1:1 쪽지 없음 · 신고는 24시간 안에<br>${ic('check')} 이메일 · 전화번호를 받지 않아요</div><a class="btn wide mt12" data-sheet="join">가입하고 함께하기</a><a class="btn wide gh mt8" href="#/login">로그인</a><h4 class="mt24">안전 도움</h4><div class="note pk">힘들 땐 1388 청소년 상담 · 109 자살 예방 상담 · 24시간</div>`
+const GUEST_RAIL = `<h3>모여봄은</h3><div class="t" style="line-height:1.9">${ic('check')} 실명은 잠가 두고 동물 이름표로<br>${ic('check')} 매일 오늘의 질문에 한 줄<br>${ic('check')} 1:1 쪽지 없음 · 신고는 24시간 안에<br>${ic('check')} 이메일 · 전화번호를 받지 않아요</div><a class="btn wide mt12" data-sheet="join">가입하고 함께하기</a><a class="btn wide gh mt8" href="#/login">로그인</a><h4 class="mt24">안전 도움</h4><div class="note pk">힘들 땐 1388 청소년 상담 · 109 자살 예방 상담 · 24시간</div>`
 // ── 에듀: 읽은 곳 · 필기는 이 기기에만 저장해요 (처리방침 8번) ──
 const CC = { 국어: '#8A63D2', 영어: '#3A6FD8', 수학: '#3D6FE0', 과학: '#1F9C90', 사회: '#D9733F', 코딩: '#2F9A5E', 그림: '#7B5BD6', 음악: '#D63B6E', 운동: '#2E8B57', 기타: '#6B6D78' }
 const eduRead = () => {
@@ -493,9 +493,148 @@ const courseForm = (f) => `<input class="in" data-bind="cform.title" value="${es
   <div class="lbl2">과목</div><div class="chips wrap" style="margin:0">${S.config.eduSubjects.map((s) => `<a class="chip${f.subject === s ? ' on' : ''}" data-act="pick" data-v="cform.subject|${esc(s)}">${esc(s)}</a>`).join('')}</div>
   <div class="lbl2">누구를 위한 강의인가요?</div><div class="chips wrap" style="margin:0">${S.config.levels.map((s) => `<a class="chip${f.level === s ? ' on' : ''}" data-act="pick" data-v="cform.level|${esc(s)}">${esc(s)}</a>`).join('')}</div>
   <div class="lbl2">한 줄 소개</div><input class="in" data-bind="cform.intro" value="${esc(f.intro)}" maxlength="200" placeholder="예: 설치부터 작은 게임까지">
-  <div class="lbl2">먼저 들으면 좋은 강의 <span class="xs">고르지 않아도 돼요 · 강의 첫 화면에 보여요</span></div><select class="in" data-bind="cform.prevId" aria-label="먼저 들으면 좋은 강의"><option value="">없음</option>${(S.data.edu?.courses || []).filter((c) => c.id !== f.id).map((c) => `<option value="${c.id}"${String(f.prevId || '') === String(c.id) ? ' selected' : ''}>${esc(c.title)} · ${esc(c.subject)}</option>`).join('')}</select>
+  <div class="lbl2">먼저 들으면 좋은 강의 <span class="xs">고르지 않아도 돼요 · 강의 첫 화면에 보여요</span></div>${prevSel(f)}
   <button class="btn wide mt16" data-act="courseSave">${f.id ? '강의 정보 저장' : '강의 만들기'}</button>`
-const EDU_RAIL = () => `<h4>에듀는</h4><div class="t" style="line-height:1.9">${ic('check')} 누구나 로그인 없이 읽어요<br>${ic('check')} 읽은 곳 · 필기는 이 기기에만 남아요<br>${ic('check')} 읽기만 하면 IP 를 저장하지 않아요<br>${ic('check')} 강의는 운영진이 인정한 강의자가 써요</div><div class="note bl mt12">질문 남기기 · 공부 타이머는 만 14세 이상 회원만 써요</div><a class="btn wide mt8" data-sheet="join">가입하기</a>`
+const prevSel = (f) => `<select class="in" data-bind="cform.prevId" aria-label="먼저 들으면 좋은 강의"><option value="">없음</option>${(S.data.edu?.courses || []).filter((c) => c.id !== f.id).map((c) => `<option value="${c.id}"${String(f.prevId || '') === String(c.id) ? ' selected' : ''}>${esc(c.title)} · ${esc(c.subject)}</option>`).join('')}</select>`
+
+// ── 강의 쓰기 작업대 (1안 · 12-04 '강의자 화면은 1번 안으로 통일') ──
+// PC · 태블릿(700px~)은 차례 | 쓰기 | 읽는 사람 화면, 휴대폰(700px 아래)은 예전 한 칸 그대로예요.
+// 칸 수는 CSS 가 폭으로 정해요: PC 1200px~ 세 칸 · 그 아래 PC 와 태블릿 가로는 두 칸(차례는 서랍) · 1000px 아래는 한 칸(쓰기 ↔ 미리 보기)
+const lwWide = () => MODE === 'desk' || innerWidth >= 700
+const SJI = { 국어: 'book-text', 영어: 'languages', 수학: 'sigma', 과학: 'flask-conical', 사회: 'landmark', 코딩: 'code-xml', 그림: 'palette', 음악: 'music', 운동: 'dumbbell', 기타: 'lightbulb' }
+const BTY = { text: ['글', 'text', '#4B5160'], code: ['코드', 'file-code', '#2E62C9'], key: ['핵심', 'star', '#8A6200'], quiz: ['확인 문제', 'circle-help', '#7B5BD6'] }
+const kday = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t)
+const mmdd = (t) => kday(t).slice(5).replace('-', '/')
+const lwAt = (t) => `${kday(t) === today() ? '' : `${mmdd(t)} `}${new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
+const lwEdited = (t) => (!t ? '' : kday(t) === today() ? '오늘 고침' : kday(t) === kday(Date.now() - 86_400_000) ? '어제 고침' : `${mmdd(t)} 고침`)
+const lwSj = (s) => `<span class="sj">${ic(SJI[s] || 'book-open')}${esc(s)}</span>`
+const lwChips = (f, k, list, label) => `<div class="chips wrap" role="radiogroup" aria-label="${label}">${list.map((s) => `<a class="chip${f[k] === s ? ' on' : ''}" data-act="pick" data-v="cform.${k}|${esc(s)}" role="radio" aria-checked="${f[k] === s}">${esc(s)}</a>`).join('')}</div>`
+const lwHead = (o) => `<header class="lwh"><a class="ib" href="${o.back}" aria-label="${o.backLabel}">${ic('arrow-left')}</a>${o.toc ? `<a class="ib lwtocb" data-sheet="ltoc" aria-label="차례 열기">${ic('list')}</a>` : ''}<div class="lwtt"><small>${o.small}</small><h1>${o.title}</h1></div><span class="sp"></span>${o.right || ''}</header>` // .tt 는 시간표 격자 이름이라 .lwtt · 쪽 제목은 머리 줄 h1 하나
+const lwGrip = (l, k) => `<a class="gr" data-lgrip role="button" tabindex="0" aria-label="${k + 1}강 ${esc(l.title)} 차례 옮기기 · 끌거나 위 아래 화살표" title="끌어서 차례 바꾸기">${ic('grip-vertical')}</a>`
+const lwN = () => (S.ed.id ? S.data.ce.lessons.findIndex((x) => x.id === S.ed.id) + 1 : S.data.ce.lessons.length + 1)
+// 차례 칸 (PC 왼쪽 · 태블릿은 서랍): sel = 고르는 강 id · 'new'(새 강) · 0(강의 정보)
+function lwToc(sel) {
+  const { course: c, lessons: ls } = S.data.ce
+  const okN = ls.filter((l) => l.open && !l.hidden).length
+  const wait = ls.reduce((n, l) => n + (l.wait || 0), 0)
+  const row = (l, k) => {
+    const now = sel === l.id
+    const ok = l.open && !l.hidden
+    return `<div class="lrow${now ? ' now' : ok ? ' done' : ''}" data-lid="${l.id}"><a href="#/lecture/${c.id}/${l.id}"${now ? ' aria-current="page"' : ''}><span class="no">${ok && !now ? ic('check') : k + 1}</span><span class="t">${esc(l.title)}</span>${l.hidden ? '<span class="st hid">숨겨짐</span>' : ok ? '' : '<span class="st">쓰는 중</span>'}</a>${ls.length > 1 ? lwGrip(l, k) : ''}</div>`
+  }
+  return `<div class="cinfo" style="--cc:${CC[c.subject] || CC.기타}">${lwSj(c.subject)}<b class="h3">${esc(c.title)}</b><div class="xs mt4">${esc(c.level)}${c.hidden ? ' · 운영진이 숨김' : ''}</div><div class="pg2"><span>올린 강 ${okN} / ${ls.length}</span><span class="bar2"><i style="width:${Math.round((okN / Math.max(1, ls.length)) * 100)}%"></i></span></div></div>
+    <div class="lbl2">차례 · ${ls.length}강</div><div class="lcur" data-lorder="${c.id}">${ls.map(row).join('')}${sel === 'new' ? `<div class="lrow now"><a aria-current="page"><span class="no">${ls.length + 1}</span><span class="t">새 강</span><span class="st">쓰는 중</span></a></div>` : ''}</div>
+    ${sel === 'new' ? '' : `<a class="btn wide gh mt8" href="#/lecture/${c.id}/new">${ic('plus')} 새 강</a>`}
+    <div class="toolk"><a href="#/lecture/${c.id}"${sel === 0 ? ' class="on" aria-current="page"' : ''}>${ic('settings-2')} 강의 정보</a><a href="#/course/${c.id}">${ic('eye')} 에듀에서 보기</a><a href="#/teach">${ic('message-circle')} 질문${wait ? ` · 답 기다림 ${wait}` : ''}</a></div>
+    <a class="dellnk" data-sheet="courseDel">이 강의 지우기</a>`
+}
+const lwSaved = () => (S.edDirty ? '<i class="lwdot"></i>저장 안 한 것 있음' : S.ed?.savedAt ? `${ic('check')}${S.ed.open ? '올린 강 · 저장됨' : '임시 저장됨'} · ${lwAt(S.ed.savedAt)}` : '아직 저장 전')
+// 읽는 사람 화면: 지금 고치는 블록이 있는 장을 읽는 쪽과 같은 꼴(blockView)로 — 쓰는 대로 바로 바뀌어요
+function lwPv() {
+  const e = S.ed
+  const c = S.data.ce.course
+  const n = lwN()
+  const steps = stepsOf(e.blocks)
+  const fk = e.focus == null ? -1 : steps.findIndex((s) => s.includes(e.focus))
+  const k = Math.max(0, Math.min(e.pvk ?? Math.max(0, fk), steps.length - 1))
+  e.pvShown = k
+  const first = steps[k][0] !== undefined ? e.blocks[steps[k][0]] : null
+  const mins = Math.max(1, Math.round(e.blocks.map((b) => [b.text, b.code, b.q, ...(b.options || []), b.why].filter(Boolean).join(' ')).join(' ').length / 250) + e.blocks.filter((b) => b.t === 'quiz').length)
+  const stage = `<div class="lpad"><div class="stagec" style="--cc:${CC[c.subject] || CC.기타}"><div class="stop"><b class="ell">${esc(c.title)}</b><span class="ell f1">· ${n}강 ${esc(e.title || '제목 없음')}</span><span class="tn">${k + 1} / ${steps.length}</span></div>
+    <div class="slide">${k === 0 ? `<div class="st0"><span class="xs">${esc(c.subject)} · ${n}강 · 약 ${mins}분 · ${NAME(S.me)}</span><b class="pvt">${esc(e.title || '제목 없음')}</b></div>` : ''}${first ? `<span class="kind">${STEPK[first.t]}</span>` : ''}${steps[k].map((i) => blockView(e.blocks[i], i, 'pv')).join('') || '<p class="s">아직 내용이 없어요</p>'}</div>
+    <div class="ctrl"><a class="nb" data-act="pvStep" data-v="-1"${k === 0 ? ' aria-disabled="true"' : ''} aria-label="앞 장">${ic('chevron-left')}<span>이전</span></a><span class="sdots" role="tablist" aria-label="장 고르기">${steps.map((_, i) => `<a class="${i === k ? 'on' : i < k ? 'done' : ''}" data-act="pvTo" data-v="${i}" role="tab" aria-selected="${i === k}" aria-label="${i + 1}장"></a>`).join('')}</span><a class="nb pri" data-act="pvStep" data-v="1"${k === steps.length - 1 ? ' aria-disabled="true"' : ''}>다음${ic('chevron-right')}</a></div></div></div>`
+  const pc = S.lwpv === 'pc'
+  return `<div class="pvh"><b>읽는 사람 화면</b><span class="sp"></span><div class="seg sm" role="radiogroup" aria-label="미리 보기 기기"><a class="${pc ? '' : 'on'}" data-act="lwPvDev" data-v="" role="radio" aria-checked="${!pc}">휴대폰</a><a class="${pc ? 'on' : ''}" data-act="lwPvDev" data-v="pc" role="radio" aria-checked="${pc}">PC</a></div></div>
+    ${pc ? `<div class="pvpc">${stage}</div>` : `<div class="pvph"><div class="scr"><div class="sbar"></div>${stage}</div></div>`}
+    <div class="pvhint">${fk >= 0 ? `지금 고치는 블록이 있는 <b>${fk + 1}장</b>이에요 · ` : ''}쓰는 대로 바로 바뀌어요</div>`
+}
+// 에듀에서 보이는 모습: 에듀 강의실 카드(courseCard) 그대로, 고치는 이름 · 과목 · 누구를 위한 강의를 넣어서
+function lwEduCard() {
+  const c = S.data.ce.course
+  const f = S.cform || c
+  const pub = S.data.edu?.courses?.find((x) => x.id === c.id)
+  // 아직 올린 강이 없는 강의는 에듀 목록에 없어서, 내 다른 강의의 강의자 표시를 빌리고 그것도 없으면 내 이름표(S.me.tag — S.me 에는 동물 그림 정보가 없어 빈 동그라미였어요)
+  const me = pub?.author || S.data.edu?.courses?.find((x) => x.author?.id === S.me?.id)?.author || S.me?.tag
+  return courseCard({ id: c.id, title: f.title || '강의 이름', subject: f.subject, level: f.level, lessons: pub?.lessons || [], author: me })
+}
+function lwLesson() {
+  const { course: c } = S.data.ce
+  const e = S.ed
+  const n = lwN()
+  const last = e.blocks.length - 1
+  let ed = `<div class="etitle"><label for="lwt">${n}강 제목</label></div><input class="tin" id="lwt" data-bind="ed.title" value="${esc(e.title)}" maxlength="40" placeholder="예: 반복문">`
+  if (e.blocks.length) stepsOf(e.blocks).forEach((s, k) => {
+    ed += `<div class="sdiv">${k + 1}장 <em>· ${STEPK[e.blocks[s[0]].t]}${s.length > 1 ? ' + 코드' : ''}</em></div>`
+    for (const i of s) {
+      const [t, icn, col] = BTY[e.blocks[i].t]
+      ed += `<div class="lblk${e.focus === i ? ' on' : ''}" data-i="${i}"><div class="lbh"><span class="bt" style="--bc:${col}">${ic(icn)}${t}</span><span class="sp"></span><a class="ib" data-act="edMove" data-v="${i}|-1" aria-label="${i + 1}번째 블록 위로"${i === 0 ? ' aria-disabled="true"' : ''}>${ic('arrow-up')}</a><a class="ib" data-act="edMove" data-v="${i}|1" aria-label="${i + 1}번째 블록 아래로"${i === last ? ' aria-disabled="true"' : ''}>${ic('arrow-down')}</a><a class="ib" data-act="edDel" data-v="${i}" aria-label="${i + 1}번째 블록 빼기">${ic('x')}</a></div>${blockEdit(e.blocks[i], i)}</div>`
+    }
+  })
+  ed += `<div class="addb"><span class="xs">블록 더하기</span>${[['text', '글'], ['code', '코드'], ['key', '핵심'], ['quiz', '확인 문제']].map(([k, x]) => `<a class="chip" data-act="edAdd" data-v="${k}">${ic('plus')} ${x}</a>`).join('')}</div>
+    <div class="zno">\`코드\` · ==형광펜== 을 쓸 수 있어요 · 글 바로 뒤의 코드는 같은 장에 보여요 · 강의 맨 아래에는 '저작권 신고' 단추가 저절로 붙어요 · 연락처 · 학교 이름은 올릴 수 없어요</div>
+    ${e.id ? '<a class="dellnk" data-sheet="lessonDel">이 강 지우기</a>' : ''}`
+  const pv = !!e.preview
+  const right = `<span class="saved" data-lwsaved>${lwSaved()}</span><div class="seg sm lwseg" role="radiogroup" aria-label="쓰기 · 미리 보기"><a class="${pv ? '' : 'on'}" data-act="lwMode" data-v="" role="radio" aria-checked="${!pv}">쓰기</a><a class="${pv ? 'on' : ''}" data-act="lwMode" data-v="1" role="radio" aria-checked="${pv}">미리 보기</a></div><a class="btn sm gh" data-act="edSave" data-v="0">임시 저장</a><a class="btn sm" data-act="edSave" data-v="1">${ic('upload')} 올리기</a>`
+  return `<div class="lw p-lesson${pv ? ' pv' : ''}">${lwHead({ back: `#/lecture/${c.id}`, backLabel: '강의 정보로', toc: true, small: esc(c.title), title: `${n}강 쓰기`, right })}<div class="lwb"><nav class="ztoc" aria-label="차례">${lwToc(e.id || 'new')}</nav><div class="zed"><div class="wrap">${c.hidden ? '<div class="note pk mb8">운영진이 숨긴 강의예요</div>' : ''}${e.hidden ? `<div class="note pk mb8">숨겨진 강이에요 · ${esc(e.hiddenReason || '')}</div>` : ''}${ed}</div></div><aside class="pprev" data-lwpv aria-label="읽는 사람 화면 미리 보기">${lwPv()}</aside></div></div>`
+}
+function lwCourse() {
+  const { course: c, lessons: ls } = S.data.ce
+  const f = S.cform
+  const st = (l) => (l.hidden ? '<span class="st hid">숨겨짐</span>' : l.open ? '<span class="st ok">올림</span>' : '<span class="st">쓰는 중</span>')
+  const form = `<div class="cform2"><div class="grid2"><div><div class="lbl2"><label for="lwct">강의 이름</label></div><input class="in" id="lwct" data-bind="cform.title" value="${esc(f.title)}" maxlength="40" placeholder="예: 처음 하는 파이썬"><div class="lbl2"><label for="lwci">한 줄 소개</label></div><input class="in" id="lwci" data-bind="cform.intro" value="${esc(f.intro)}" maxlength="200" placeholder="예: 설치부터 작은 게임까지"><div class="lbl2">먼저 들으면 좋은 강의 <span class="xs">고르지 않아도 돼요</span></div>${prevSel(f)}</div>
+    <div><div class="lbl2">과목</div>${lwChips(f, 'subject', S.config.eduSubjects, '과목')}<div class="lbl2">누구를 위한 강의인가요?</div>${lwChips(f, 'level', S.config.levels, '누구를 위한 강의')}</div></div><div class="row mt16"><span class="sp"></span><button class="btn" data-act="courseSave">강의 정보 저장</button></div></div>`
+  const table = ls.length ? `<div class="ctable" data-lorder="${c.id}"><div class="hd" aria-hidden="true"><span></span><span>제목</span><span>상태</span><span>본 사람</span><span>질문</span><span class="hid">답 기다림</span><span></span></div>${ls.map((l, k) => {
+    const ok = l.open && !l.hidden
+    return `<div class="rw${ok ? ' done' : ''}" data-lid="${l.id}"><span class="no">${ok ? ic('check') : k + 1}</span><a class="t" href="#/lecture/${c.id}/${l.id}">${k + 1}강 ${esc(l.title)}</a><span>${st(l)}</span><span class="tn" title="본 사람">${l.views ?? 0}</span><span class="tn" title="질문">${l.qs ?? 0}</span><span class="hid">${l.wait ? `<span class="wait">답 기다림 ${l.wait}</span>` : '<span class="xs">—</span>'}</span>${ls.length > 1 ? lwGrip(l, k) : '<span></span>'}</div>`
+  }).join('')}</div>` : `<div class="lwempty"><span class="s">아직 강이 없어요 · 첫 강을 써 봐요</span><a class="btn sm" href="#/lecture/${c.id}/new">${ic('plus')} 새 강 쓰기</a></div>`
+  return `<div class="lw p-course">${lwHead({ back: '#/lecture', backLabel: '강의 쓰기로', toc: true, small: '강의 쓰기', title: esc(c.title), right: `<a class="btn sm gh" href="#/course/${c.id}">${ic('eye')} 에듀에서 보기</a>` })}<div class="lwb"><nav class="ztoc" aria-label="차례">${lwToc(0)}</nav><div class="zed"><div class="wrap">${c.hidden ? '<div class="note pk mb8">운영진이 숨긴 강의예요</div>' : ''}<div class="secth"><b class="h3">강의 정보</b></div><div class="mt12">${form}</div><div class="secth"><b class="h3">차례 한눈에</b><span class="xs">줄을 누르면 그 강을 써요${ls.length > 1 ? ' · 끌어서 차례를 바꿔요' : ''}</span></div>${table}</div></div><aside class="pprev" aria-label="에듀에서 보이는 모습"><div class="pvh"><b>에듀에서 보이는 모습</b></div><div class="lwcard" data-lwcard inert>${lwEduCard()}</div><div class="pvhint">강의 이름 · 과목 · 누구를 위한 강의를 바꾸면 바로 바뀌어요</div></aside></div></div>`
+}
+function lwList() {
+  const mine = S.data.edu.me.mine
+  const f = S.cform
+  const card = (c) => `<a class="zcard" style="--cc:${CC[c.subject] || CC.기타}" href="#/lecture/${c.id}"><div class="cv">${lwSj(c.subject)}${ic(SJI[c.subject] || 'book-open')}</div><div class="cb"><b>${esc(c.title)}</b><div class="xs">${esc(c.level || '')}${c.edited ? ` · ${lwEdited(c.edited)}` : ''}${c.hidden ? ' · 운영진이 숨김' : ''}</div>${c.wait ? `<div class="mt8"><span class="wait">답 기다림 ${c.wait}</span></div>` : ''}<div class="pg2"><span>올린 강 ${c.open} / ${c.lessons}</span><span class="bar2"><i style="width:${Math.round((c.open / Math.max(1, c.lessons)) * 100)}%"></i></span></div></div></a>`
+  const form = `<div class="formcard" id="lwnew"><b class="h3">새 강의 만들기</b><div class="lbl2"><label for="lwnt">강의 이름</label></div><input class="in" id="lwnt" data-bind="cform.title" value="${esc(f.title)}" maxlength="40" placeholder="예: 처음 하는 파이썬"><div class="lbl2">과목</div>${lwChips(f, 'subject', S.config.eduSubjects, '과목')}<div class="lbl2">누구를 위한 강의인가요?</div>${lwChips(f, 'level', S.config.levels, '누구를 위한 강의')}<div class="lbl2"><label for="lwni">한 줄 소개</label></div><input class="in" id="lwni" data-bind="cform.intro" value="${esc(f.intro)}" maxlength="200" placeholder="예: 설치부터 작은 게임까지"><button class="btn wide mt16" data-act="courseSave">강의 만들기</button></div>`
+  return `<div class="lw p-list">${lwHead({ back: '#/edu', backLabel: '에듀로', small: `강의자 · ${NAME(S.me)}`, title: '강의 쓰기', right: `<a class="btn sm gh" href="#/teach">${ic('chart-column')} 강의자 화면</a>` })}<div class="lwb"><div class="listpad"><div class="wrap"><div class="lgrid2"><div><div class="zhd"><b class="h2">내 강의 ${mine.length}</b><span class="xs">누르면 차례 · 강 쓰기로 가요</span></div><div class="lgrid">${mine.map(card).join('')}<a class="zcard new on" data-act="lwNew">${ic('circle-plus')}새 강의 만들기</a></div></div>${form}</div></div></div></div></div>`
+}
+// 쓰는 대로: 미리 보기 · 에듀 카드 · 저장 표시만 다시 그려요 (입력 칸은 그대로라 글쇠 자리가 흔들리지 않아요)
+let lwT = 0
+function lwLive(now) {
+  clearTimeout(lwT)
+  const paint = () => {
+    const pv = document.querySelector('[data-lwpv]')
+    // 미리 보기 안 단추(다음 · 점 · 휴대폰/PC)를 키보드로 누르던 중이면, 다시 그린 뒤에도 그 단추에 초점을 돌려줘요 — 안 그러면 Enter 가 한 번만 먹어요
+    const fkey = pv?.contains(document.activeElement) ? keyOf(document.activeElement) : ''
+    if (pv && S.ed && S.data.ce) pv.innerHTML = lwPv()
+    const cd = document.querySelector('[data-lwcard]')
+    if (cd && S.data.ce) cd.innerHTML = lwEduCard()
+    const sv = document.querySelector('[data-lwsaved]')
+    if (sv && S.ed) sv.innerHTML = lwSaved()
+    icons() // 화면 전체를 그릴 때와 같은 아이콘으로 (직접 그린 것 먼저 · 나머지는 lucide)
+    tabbable() // 새로 그린 단추도 Tab 으로 오고 단추로 읽히게
+    if (pv) dotsFit(pv)
+    if (fkey) pv.querySelector(fkey)?.focus({ preventScroll: true })
+  }
+  now ? paint() : (lwT = setTimeout(paint, 150))
+}
+// 강 차례 저장: 끌거나 화살표로 옮긴 차례대로 — 바뀐 게 없으면 그대로.
+// 저장되면 가진 차례만 바로 맞춰 다시 그려요(다시 불러오면 뼈대 화면이 번쩍이고 표 스크롤 자리를 잃어요) · 안 되면 서버 차례로 되돌리고 까닭을 알려요
+async function lwOrder(list, lid) {
+  const ls = S.data.ce.lessons
+  const ids = [...list.querySelectorAll(':scope > [data-lid]')].map((x) => Number(x.dataset.lid))
+  if (ids.join() === ls.map((l) => l.id).join()) return
+  const where = list.classList.contains('ctable') ? '.ctable' : '.lcur'
+  try {
+    await POST(`/api/courses/${S.data.ce.course.id}/order`, { ids })
+  } catch (err) {
+    toast(sayErr(err), 'err')
+    return reload()
+  }
+  ls.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+  toast('차례를 바꿨어요')
+  render()
+  if (lid) document.querySelector(`${where} [data-lid="${lid}"] [data-lgrip]`)?.focus()
+}
+const EDU_RAIL = () => `<h3>에듀는</h3><div class="t" style="line-height:1.9">${ic('check')} 누구나 로그인 없이 읽어요<br>${ic('check')} 읽은 곳 · 필기는 이 기기에만 남아요<br>${ic('check')} 읽기만 하면 IP 를 저장하지 않아요<br>${ic('check')} 강의는 운영진이 인정한 강의자가 써요</div><div class="note bl mt12">질문 남기기 · 공부 타이머는 만 14세 이상 회원만 써요</div><a class="btn wide mt8" data-sheet="join">가입하기</a>`
 const errView = (e) => MORE.x.errView(e) // 까닭마다 다른 안내 (more2.js)
 
 // ── PC (섞은 안 정리판): 흰 머리 한 줄 + 오늘 띠 · 모든 쪽이 넓은 본문 + 오른쪽 칸 · 휴대폰은 위 머리 + 아래 탭 다섯 ──
@@ -518,7 +657,7 @@ const htabOn = () => {
 }
 // 어둡게 · 밝게를 한 번에 (설정의 '기기 따라'도 그대로 있어요)
 const themeBtn = () => `<a class="ibtn" data-act="themeFlip" aria-label="${night() ? '밝게 보기' : '어둡게 보기'}" title="${night() ? '밝게 보기' : '어둡게 보기'}">${ic(night() ? 'sun' : 'moon')}</a>`
-// 오늘 띠: 시즌(운영진이 열면 D-day) · 오늘 하루 지금 어디쯤 · 모두의 목표 (시즌이 없으면 지금 모여 있는 사람 수)
+// 오늘 띠: 시즌(운영진이 열면 D‑day) · 오늘 하루 지금 어디쯤 · 모두의 목표 (시즌이 없으면 지금 모여 있는 사람 수)
 const kst = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]))
   return { h: Number(p.hour) % 24, m: Number(p.minute), we: p.weekday === 'Sat' || p.weekday === 'Sun' }
@@ -531,7 +670,7 @@ function todayStrip(pc) {
   const cur = k.h < 6 ? ph.length - 1 : ph.reduce((c, [, h], i) => (k.h >= h ? i : c), 0)
   const steps = ph.map(([n], i) => `<li class="${i === cur ? 'now' : i < cur && k.h >= 6 ? 'done' : ''}">${i === cur ? '<i></i>' : ''}${n}${i === cur && pc ? `<span class="tn" data-tick="clock">${kclock(k)}</span>` : ''}</li>`).join('')
   const s = S.season
-  const sea = s ? `<span class="sea" title="${esc(s.name)} · ${esc(s.until)}까지">${ic('calendar-days')}<span class="sn">${esc(s.name)}</span><b>${s.left ? `D-${s.left}` : 'D-day'}</b></span>` : ''
+  const sea = s ? `<span class="sea" title="${esc(s.name)} · ${esc(s.until)}까지">${ic('calendar-days')}<span class="sn">${esc(s.name)}</span><b>${s.left ? `D-${s.left}` : 'D‑day'}</b></span>` : ''
   const right = s ? (pc ? `<span class="goal2">모두의 목표<span class="gb"><i style="width:${Math.min(100, (s.mins / 60 / s.goal) * 100).toFixed(1)}%"></i></span><span><b class="tn">${Math.floor(s.mins / 60).toLocaleString()}</b> / ${s.goal.toLocaleString()}시간</span></span>` : '') : `<span class="goal2">지금 <b class="tn">${S.live}명</b>${pc ? ' 모여 있어요' : ''}</span>`
   const tired = k.h >= 6 && S.me && todaySec() > 6 * 3600
   const rest = k.h < 6 ? `<span class="rest">${ic('moon')}늦었어요 · 이제 쉬어요</span>` : tired ? `<span class="rest">${ic('coffee')}${pc ? '오늘 6시간 넘게 했어요 · ' : ''}쉬어 가요</span>` : ''
@@ -539,7 +678,7 @@ function todayStrip(pc) {
 }
 const headHtml = () => `<div class="hdin"><a class="logo" href="#/feed">모여봄</a><div class="htabs">${HTABS.map(([n, to]) => `<a class="${htabOn() === n ? 'on' : ''}" href="${to}"${htabOn() === n ? ' aria-current="page"' : ''}>${n}${n === '공지' && noticeNew() ? '<i class="ndot" title="새 공지"></i>' : ''}</a>`).join('')}</div><div class="hact"><a class="hsrch" href="#/search">${ic('search')}<span>이야기 · 강의 찾기</span></a>${themeBtn()}${S.me ? `<a class="ibtn bellb" href="#/noti" aria-label="알림" title="${quietNow() ? '조용한 시간 · 알림 수를 숨겼어요' : '알림'}">${ic(quietNow() ? 'bell-off' : 'bell')}${S.unread && !quietNow() ? `<b>${S.unread}</b>` : ''}</a>${isStaff() ? `<a class="ibtn" href="#/admin" aria-label="운영실" title="운영실">${ic('shield-check')}</a>` : ''}${studyChip()}${S.me.status === 'suspended' ? '' : `<a class="btn sm" href="#/write">${ic('pencil')} 글쓰기</a>`}<a class="hme" href="#/me" aria-label="나" title="${NAME(S.me)}">${MEAV(34)}</a>` : '<a class="btn sm gh" href="#/login">로그인</a><a class="btn sm" data-sheet="join">가입하기</a>'}</div></div>${todayStrip(true)}`
 // 휴대폰 위 머리: 로고 · 찾기 · 어둡게 · 알림 · 나 + 오늘 띠 (아래 탭이 있는 화면에서만)
-const phoneHead = () => `<div class="ptop"><div class="phd"><a class="logo" href="#/feed">모여봄</a><span class="sp"></span>${studyChip(true)}<a class="ibtn" href="#/search" aria-label="찾기">${ic('search')}</a><a class="ibtn bellb" href="#/notices" aria-label="공지${noticeNew() ? ' · 새 공지 있음' : ''}">${ic('megaphone')}${noticeNew() ? '<i class="ndot"></i>' : ''}</a>${S.me ? `<a class="ibtn" data-act="stripToggle" aria-label="${S.stripOff ? '오늘 띠 펴기' : '오늘 띠 접기'}" aria-expanded="${!S.stripOff}">${ic(S.stripOff ? 'chevrons-down' : 'chevrons-up')}</a>` : ''}${themeBtn()}${S.me ? `<a class="ibtn bellb" href="#/noti" aria-label="알림">${ic(quietNow() ? 'bell-off' : 'bell')}${S.unread && !quietNow() ? `<b>${S.unread}</b>` : ''}</a>` : '<a class="btn sm gh" href="#/login">로그인</a><a class="btn sm" data-sheet="join">가입</a>'}</div>${S.me && S.stripOff ? '' : todayStrip(false)}</div>`
+const phoneHead = () => `<div class="ptop"><div class="phd"><a class="logo" href="#/feed" aria-label="모여봄">모여봄</a><span class="sp"></span>${studyChip(true)}<a class="ibtn" href="#/search" aria-label="찾기">${ic('search')}</a><a class="ibtn bellb" href="#/notices" aria-label="공지${noticeNew() ? ' · 새 공지 있음' : ''}">${ic('megaphone')}${noticeNew() ? '<i class="ndot"></i>' : ''}</a>${S.me ? `<a class="ibtn" data-act="stripToggle" aria-label="${S.stripOff ? '오늘 띠 펴기' : '오늘 띠 접기'}" aria-expanded="${!S.stripOff}">${ic(S.stripOff ? 'chevrons-down' : 'chevrons-up')}</a>` : ''}${themeBtn()}${S.me ? `<a class="ibtn bellb" href="#/noti" aria-label="알림">${ic(quietNow() ? 'bell-off' : 'bell')}${S.unread && !quietNow() ? `<b>${S.unread}</b>` : ''}</a>` : '<a class="btn sm gh" href="#/login">로그인</a><a class="btn sm" data-sheet="join">가입</a>'}</div>${S.me && S.stripOff ? '' : todayStrip(false)}</div>`
 // 오른쪽 칸에 쓰는 것: 오늘의 질문 · 에듀 강의 (45초 동안 다시 받지 않아요)
 async function loadSide() {
   if (S.side && Date.now() - S.side.at < 45_000 && S.side.me === (S.me?.id || 0)) return false
@@ -569,13 +708,13 @@ const subsRow = () => {
   if (!ss.length) return ''
   return `<div class="subs2"><span class="xs">구독한 주제</span>${ss.map((s) => `<a class="chip" href="#/feed/${encodeURIComponent(s.topic)}">${esc(s.topic)}${s.n ? ` <b>새 글 ${s.n}</b>` : ''}</a>`).join('')}</div>`
 }
-// 내 책상: 오늘 공부(공부 중이면 흘러가요) · 오늘 할 일 · 새 알림 · 가까운 D-day — 나만 봐요
+// 내 책상: 오늘 공부(공부 중이면 흘러가요) · 오늘 할 일 · 새 알림 · 가까운 D‑day — 나만 봐요
 const deskCard = () => {
   const st = S.data.study
   if (!S.me || !st) return ''
   const done = st.todos.filter((x) => x.done).length
   const dd = st.ddays[0]
-  return `<div class="wg desk2"><h3>${ic('lamp-desk')} 내 책상<a class="sp lk2" href="#/study">공부방으로${ic('chevron-right')}</a></h3><div class="kv2"><a href="#/study" class="${st.active ? 'ing' : ''}"><b class="tn" data-tick="today">${clock(todaySec())}</b><span class="ell">${st.active ? `${esc(st.active.subject)} 공부 중` : '오늘 공부'}</span></a><a href="#/study"><b class="tn">${done} / ${st.todos.length}</b><span>오늘 할 일</span></a><a href="#/noti"><b class="tn">${S.unread}</b><span>새 알림</span></a><a href="#/study"><b class="tn">${dd ? (dd.left ? `D-${dd.left}` : 'D-day') : '—'}</b><span class="ell">${dd ? esc(dd.title) : 'D-day 없음'}</span></a></div>${st.active ? `<a class="btn sm gh wide mt8" href="#/room/${encodeURIComponent(st.active.room)}">${ic('door-open')} 공부방으로 돌아가기</a>` : `<button class="btn sm wide mt8" data-act="startStudy" data-v="all">${ic('play')} ${esc(S.subject)} 공부 시작</button>`}${subsRow()}</div>`
+  return `<div class="wg desk2"><h3>${ic('lamp-desk')} 내 책상<a class="sp lk2" href="#/study">공부방으로${ic('chevron-right')}</a></h3><div class="kv2"><a href="#/study" class="${st.active ? 'ing' : ''}"><b class="tn" data-tick="today">${clock(todaySec())}</b><span class="ell">${st.active ? `${esc(st.active.subject)} 공부 중` : '오늘 공부'}</span></a><a href="#/study"><b class="tn">${done} / ${st.todos.length}</b><span>오늘 할 일</span></a><a href="#/noti"><b class="tn">${S.unread}</b><span>새 알림</span></a><a href="#/study"><b class="tn">${dd ? (dd.left ? `D-${dd.left}` : 'D‑day') : '—'}</b><span class="ell">${dd ? esc(dd.title) : 'D‑day 없음'}</span></a></div>${st.active ? `<a class="btn sm gh wide mt8" href="#/room/${encodeURIComponent(st.active.room)}">${ic('door-open')} 공부방으로 돌아가기</a>` : `<button class="btn sm wide mt8" data-act="startStudy" data-v="all">${ic('play')} ${esc(S.subject)} 공부 시작</button>`}${subsRow()}</div>`
 }
 // 광장: 지금 일어나는 일 (누가 · 무엇을 · 언제) — 공부 중이면 초록 점 · 공부 시작은 회원에게만 와요
 const PLAZA = { post: (e) => `${e.topic}에 새 글`, comment: () => '댓글', answer: () => '오늘의 질문에 답', study: (e) => `${e.subject} 공부 시작` }
@@ -626,7 +765,7 @@ function meetView() {
     <div class="top"><a href="#/meets" aria-label="모임 목록">${ic('arrow-left')}</a><b class="h3">모임</b><span class="sp"></span>${SHARE(`/meet/${m.id}`)}${boss ? `<a class="btn sm gh" href="#/meet/${m.id}/manage">${ic('settings-2')} 관리${d.waiting.length ? ` <b class="cnt2">${d.waiting.length}</b>` : ''}</a>` : ''}</div>
     <div class="mhead"><div class="mhr">${MICO(m, true)}<div class="f1 mhn"><h1 class="h2">${esc(m.name)}</h1><div class="mchips"><span class="chip">${ic(m.locked ? 'lock' : 'globe')}${m.locked ? '잠긴 모임 · 들어간 사람만' : '열린 모임 · 누구나 읽어요'}</span><span class="chip">${ic('users')}${m.members}명</span>${m.study ? `<span class="chip">${ic('timer')}모임 공부방</span>` : ''}${m.adult ? '<span class="chip">19+ · 만 19세 이상</span>' : ''}</div></div></div>${m.intro ? `<p class="mint">${nl(m.intro)}</p>` : ''}<div class="mact">${act}</div></div>
     ${body}</div>`,
-    rail: `<h4>대표 · 부대표</h4>${d.leaders.map((x) => `<div class="li">${AVU(x, 28)}<span class="f1 t">${NAME(x)}${WHO(x)}</span><span class="mh" style="--tg:#2F9A5E">${ROLEM[x.role]}</span></div>`).join('')}<h4 class="mt24">모임에서도</h4><div class="t" style="line-height:1.9">${ic('check')} 이용 규칙은 똑같아요<br>${ic('check')} 대표는 들여보내기 · 공지 · 글 숨기기<br>${ic('check')} 내보내기 · 막기는 운영진만 해요<br>${ic('check')} 1:1 쪽지 · 연락처 주고받기는 없어요</div>` }
+    rail: `<h3>대표 · 부대표</h3>${d.leaders.map((x) => `<div class="li">${AVU(x, 28)}<span class="f1 t">${NAME(x)}${WHO(x)}</span><span class="mh" style="--tg:#2F9A5E">${ROLEM[x.role]}</span></div>`).join('')}<h4 class="mt24">모임에서도</h4><div class="t" style="line-height:1.9">${ic('check')} 이용 규칙은 똑같아요<br>${ic('check')} 대표는 들여보내기 · 공지 · 글 숨기기<br>${ic('check')} 내보내기 · 막기는 운영진만 해요<br>${ic('check')} 1:1 쪽지 · 연락처 주고받기는 없어요</div>` }
 }
 function meetManage() {
   const d = S.data.meet
@@ -822,7 +961,7 @@ const SCREENS = {
     const empty = `<div class="empty"><span class="stack">${[TAG_EX.동물, { kind: '빵', animal: '크루아상', mod: '코딩하는' }, TAG_EX.회사원].map((t) => AVU(t, 44)).join('')}</span><div class="h2">${S.ftag ? `'${esc(S.ftag)}' 말머리 이야기가 아직 없어요` : board ? '이 주제엔 아직 이야기가 없어요' : topic === 'mine' ? '아직 쓴 이야기가 없어요' : topic === 'saved' ? '저장한 글이 없어요' : '아직 조용해요'}</div><p class="s mt4">${topic === 'saved' ? '글을 열고 위의 책갈피를 누르면 여기에 모여요' : board || S.ftag || topic === 'mine' ? '첫 이야기를 남겨 볼까요?' : '모여봄이 막 문을 열었어요.<br>첫 이야기를 남기면 모두가 볼 수 있어요'}</p><a class="btn mt16" data-act="writeIn" data-v="${esc(board || '')}">${ic('plus')} ${S.me ? '첫 이야기 쓰기' : '가입하고 첫 이야기 쓰기'}</a><a class="lnk mt12" href="#/edu">에듀 강의 먼저 보기</a></div>`
     const list = curView() === 'card' ? `${pins ? `<div class="rows mb8">${pins}</div>` : ''}${posts.length ? posts.map(postCard).join('') : empty}` : posts.length || pins ? `<div class="rows">${pins}${posts.map((p) => postRow(p, board)).join('')}</div>${posts.length ? '' : empty}` : empty
     return { html: `<div class="pad wpad${home ? ' hpad' : ''}">
-      ${home ? '<div class="htop">' : ''}${S.notices.length ? `<a class="note bl mb8 fnote" href="#/notices" role="status" aria-label="공지 모아 보기">${ic('megaphone')}<span class="f1" data-ntext>${esc((S.notices[S.ni] || S.notices[0]).text)}</span>${S.notices.length > 1 ? `<span class="nidx tn" data-nidx>${S.ni + 1} / ${S.notices.length}</span>` : ''}${ic('chevron-right')}</a>` : ''}${home ? spStrip() : ''}
+      ${home ? '<div class="htop">' : ''}${S.notices.length ? `<a class="note bl mb8 fnote" href="#/notices" title="공지 모아 보기">${ic('megaphone')}<span class="f1" data-ntext>${esc((S.notices[S.ni] || S.notices[0]).text)}</span>${S.notices.length > 1 ? `<span class="nidx tn" data-nidx>${S.ni + 1} / ${S.notices.length}</span>` : ''}${ic('chevron-right')}</a>` : ''}${home ? spStrip() : ''}
       ${S.me ? suspendedBox() : `<div class="hello2 mb8 fhello"><div class="f1"><b class="t">오늘 모여서 같이 보는 곳</b><div class="xs">만 14세 이상 청소년이 동물 이름표로 이야기해요 · 누구나 로그인 없이 읽고, 가입하면 공감 · 댓글 · 글쓰기 · 오늘의 질문 답 · 공부 타이머를 써요</div></div><a class="btn sm" data-sheet="join">가입하기</a></div>`}${home ? '</div>' : ''}
       ${board ? `<div class="bhead" style="--tc:${TCOLOR(board)}"><div class="f1"><b>${esc(board)}</b>${spBadge(board)}<div class="xs">${esc(desc)}</div></div>${S.me ? `<a class="btn sm gh" data-act="subToggle" data-v="${esc(board)}" aria-pressed="${!!f.sub}">${ic(f.sub ? 'bell-ring' : 'bell-plus')} ${f.sub ? '구독 중' : '구독'}</a>` : ''}${boardClosed(board) ? '<span class="kind y">끝남 · 읽기만</span>' : `<a class="btn sm" data-act="writeIn" data-v="${esc(board)}">${ic('pencil')} 글쓰기</a>`}</div>` : mine ? '' : heroQ(q)}
       <section class="nst${curView() === 'card' ? ' cardv' : ''}"><a class="newpill" data-act="feedNew" data-newpill hidden></a>${!topic ? `<div class="nsh"><b>새 이야기</b><span class="xs sp">오늘 새 글 ${f.postsToday ?? 0}</span></div>` : ''}
@@ -830,9 +969,9 @@ const SCREENS = {
       <div class="lhead"><div class="tagf">${['', ...S.config.tags].map((x) => `<a class="${(S.ftag || '') === x ? 'on' : ''}" data-act="ftag" data-v="${esc(x)}">${x || '전체'}</a>`).join('')}</div><a class="vbtn${curView() === 'card' ? '' : ' on'}" data-act="view" data-v="list" aria-label="목록으로 보기">${ic('list')}</a><a class="vbtn${curView() === 'card' ? ' on' : ''}" data-act="view" data-v="card" aria-label="카드로 보기">${ic('layout-grid')}</a><a class="vbtn" href="#/swipe/feed${board ? `/${encodeURIComponent(board)}` : ''}" aria-label="한 장씩 넘겨 보기" title="한 장씩 넘겨 보기">${ic('gallery-horizontal')}</a></div>
       ${list}
       ${f.next ? '<button class="btn wide gh mt8" data-act="more">더 보기</button>' : ''}
-      ${f.blockedCount ? `<div class="xs c mt8">안 보기로 한 사람 ${f.blockedCount}명의 글은 숨겼어요</div>` : ''}</section>${home ? `<div class="hside">${S.me ? `<div class="phone-only hs1">${deskCard()}${startCard()}${reflPrompt()}${weekMeCard()}</div>` : ''}<div class="phone-only hs2">${plazaCard(f)}${f.week ? weekCard(f.week) : ''}</div></div><div class="phone-only hs3">${docsFoot()}</div>` : ''}</div>`,
+      ${f.blockedCount ? `<div class="xs c mt8">안 보기로 한 사람 ${f.blockedCount}명의 글은 숨겼어요</div>` : ''}</section>${home ? `<div class="hside"><h2 class="sr1">한눈에 보기</h2>${S.me ? `<div class="phone-only hs1">${deskCard()}${startCard()}${reflPrompt()}${weekMeCard()}</div>` : ''}<div class="phone-only hs2">${plazaCard(f)}${f.week ? weekCard(f.week) : ''}</div></div><div class="phone-only hs3">${docsFoot()}</div>` : ''}</div>`,
       cards: deskFeedCards(f, topic),
-      rail: `<h4>지금 모여 있는 사람</h4><div class="row"><span class="stack">${(f.recent || []).map((a) => AVU(a, 32)).join('')}</span><em class="live sp">${S.live}명</em></div><h4>공부방</h4><a class="stmini" href="#/study"><em class="live dk">같이 공부하기</em><b class="tm">공부방</b><div class="row"><span class="xs f1">공부 타이머 · 할 일 · D-day</span><span class="btn sm">열기</span></div></a><h4 class="mt24">말머리</h4><div class="row" style="flex-wrap:wrap;gap:8px">${S.config.tags.map((x) => TG(x)).join('')}</div><div class="xs mt8">글 앞 색 이름표예요 · 위에서 골라 볼 수 있어요</div><div class="note pk mt16">힘들 땐 혼자 견디지 않아도 돼요 · 1388 · 109</div>` }
+      rail: `<h3>지금 모여 있는 사람</h3><div class="row"><span class="stack">${(f.recent || []).map((a) => AVU(a, 32)).join('')}</span><em class="live sp">${S.live}명</em></div><h4>공부방</h4><a class="stmini" href="#/study"><em class="live dk">같이 공부하기</em><b class="tm">공부방</b><div class="row"><span class="xs f1">공부 타이머 · 할 일 · D‑day</span><span class="btn sm">열기</span></div></a><h4 class="mt24">말머리</h4><div class="row" style="flex-wrap:wrap;gap:8px">${S.config.tags.map((x) => TG(x)).join('')}</div><div class="xs mt8">글 앞 색 이름표예요 · 위에서 골라 볼 수 있어요</div><div class="note pk mt16">힘들 땐 혼자 견디지 않아도 돼요 · 1388 · 109</div>` }
   } },
   post: { title: '이야기', nav: '홈', load: async (id) => {
     S.data.post = await api(`/api/posts/${encodeURIComponent(id)}`)
@@ -903,7 +1042,7 @@ const SCREENS = {
     const body = d.preview
       ? `<div class="pbody mdx pvbox">${d.body.trim() ? rich(d.body) : '<span class="xs">아직 쓴 내용이 없어요</span>'}</div>`
       : `<div class="wbox"><textarea class="in" data-bind="draft.body" maxlength="2000" rows="10" placeholder="무슨 이야기를 할까요? · 줄 맨 앞에서 / 를 누르면 꾸미기 메뉴가 나와요">${esc(d.body)}</textarea></div>`
-    const adds = extra ? `<div class="row mt8" style="gap:8px;flex-wrap:wrap">${d.poll ? '' : `<a class="chip" data-act="pollOn" style="margin:0">${ic('vote')} 투표 넣기</a>`}${S.config.uploads ? '' : `<span class="chip" style="margin:0;opacity:.5">${ic('image')} 사진 · 아직 꺼져 있어요</span>`}</div>` : ''
+    const adds = extra ? `<div class="row mt8" style="gap:8px;flex-wrap:wrap;align-items:stretch">${d.poll ? '' : `<a class="chip" data-act="pollOn" style="margin:0">${ic('vote')} 투표 넣기</a>`}${S.config.uploads ? '' : `<span class="chip" style="margin:0;opacity:.5">${ic('image')} 사진 · 아직 꺼져 있어요</span>`}</div>` : ''
     const photos = extra && S.config.uploads ? `<div class="thumbs">${imgs.map((id, i) => `<span class="thumb"><img src="/media/${id}_s.jpg" alt="올린 사진 ${i + 1}"><a data-act="imgDel" data-v="${i}" aria-label="사진 ${i + 1} 빼기">${ic('x')}</a></span>`).join('')}${S.upl ? '<span class="thumb add off" aria-label="올리는 중"><span class="spin" style="width:22px;height:22px;margin:0;border-width:2.5px"></span></span>' : imgs.length < 4 ? `<label class="thumb add">${ic('image-plus')}<span>사진 ${imgs.length}/4</span><input type="file" accept="image/*" multiple data-upload hidden></label>` : ''}</div>${imgs.length ? `<div class="alts">${imgs.map((id, i) => `<input class="in" data-bind="draft.alts.${id}" maxlength="100" value="${esc(d.alts?.[id] || '')}" placeholder="사진 ${i + 1} 한 줄 설명 · 화면 읽기 도구가 읽어 줘요 (적지 않아도 돼요)" aria-label="사진 ${i + 1} 설명">`).join('')}</div>` : ''}<div class="xs mt4">얼굴 · 교복 · 학교 · 집 주소가 보이지 않게 · 위치 같은 숨은 정보는 지우고 올려요</div>` : ''
     const poll = extra && d.poll ? `<div class="pedit"><div class="row"><b class="t f1">${ic('vote')} 투표</b><a class="xs lnk" data-act="pollOff">투표 빼기</a></div>${d.poll.options.map((o, i) => `<div class="row mt8"><input class="in f1" data-bind="draft.poll.options.${i}" value="${esc(o)}" maxlength="40" placeholder="보기 ${i + 1}" aria-label="보기 ${i + 1}">${d.poll.options.length > 2 ? `<a class="ibtn" data-act="pollDel" data-v="${i}" aria-label="보기 ${i + 1} 빼기">${ic('x')}</a>` : ''}</div>`).join('')}${d.poll.options.length < 4 ? `<a class="chip" data-act="pollAdd" style="display:inline-block;margin:8px 0 0">${ic('plus')} 보기 더하기</a>` : ''}<div class="lbl2">언제까지</div><div class="seg">${['1', '3', '7'].map((x) => `<span class="${String(d.poll.days) === x ? 'on' : ''}" data-act="pick" data-v="draft.poll.days|${x}">${x}일</span>`).join('')}</div><div class="xs mt8">결과는 고른 뒤에 보여요 · 누가 무엇을 골랐는지는 보여 주지 않아요</div></div>` : ''
     const pw = guest || gEdit ? `<div class="lbl2">글 비밀번호</div><input class="in" type="password" data-bind="draft.password" value="${esc(d.password || '')}" maxlength="20" autocomplete="${gEdit ? 'off' : 'new-password'}" placeholder="${gEdit ? '처음에 정한 글 비밀번호' : '4~20자 · 고치거나 지워 달라고 할 때 써요'}">${guest && !gEdit ? `<label class="chk mt12"><input type="checkbox" data-bind="draft.age" ${d.age ? 'checked' : ''}><span>만 14세 이상이에요 <span class="xs">· 한 기기에서 한 번만 확인해요</span></span></label><div class="note bl mt12">손님 글은 '지나가던 ○○'로 보여요 · 글 비밀번호는 되돌릴 수 없게 바꿔 저장해요 · IP 꼬리표는 90일 동안 남아요 · 투표 · 사진 · 모임 글은 가입한 뒤에 써요${S.config.guestReview ? ' · 지금은 손님 첫 글을 운영진이 보고 나서 보여 줘요' : ''}</div>` : ''}` : ''
@@ -920,7 +1059,7 @@ const SCREENS = {
       ${tools}${body}
       ${adds}${photos}${poll}${pw}
       <div class="note mt12">${editing ? "고치면 글에 '고침'이 붙어요 · " : ''}${d.hasPoll ? '투표 보기는 고칠 수 없어요 · ' : ''}${d.hasImages ? '사진은 고칠 수 없어요 · ' : ''}연락처 · 학교와 반 · 사는 곳 · 단톡방 링크는 올릴 수 없어요. 올리기 전에 모여봄이 한 번 더 살펴봐요</div></div>`,
-      rail: `<h4>올리기 전에</h4><div class="t" style="line-height:1.9">${ic('check')} 나와 친구 정보는 빼요<br>${ic('check')} 글은 비판해도 사람은 공격하지 않기<br>${ic('check')} 남의 글 · 사진은 출처를</div><h4 class="mt24">글 꾸미기</h4><div class="mdhelp">${[['/', '줄 맨 앞에서 메뉴'], ['**굵게**', '<b>굵게</b>'], ['==형광펜==', '<span class="hl-y">형광펜</span>'], ['~~취소선~~', '<s>취소선</s>'], ['## 제목', '<b>제목</b>'], ['- 목록', '• 목록'], ['> 인용', '인용 상자']].map(([a, b]) => `<div><span class="ic2">${esc(a)}</span><span>${b}</span></div>`).join('')}</div><h4 class="mt24">말머리</h4><div class="t" style="line-height:1.9">${S.config.tags.map((x) => TG(x)).join(' ')}<br><span class="xs">질문은 답을 받고 싶을 때 · 인증은 공부 · 운동 기록</span></div>` }
+      rail: `<h3>올리기 전에</h3><div class="t" style="line-height:1.9">${ic('check')} 나와 친구 정보는 빼요<br>${ic('check')} 글은 비판해도 사람은 공격하지 않기<br>${ic('check')} 남의 글 · 사진은 출처를</div><h4 class="mt24">글 꾸미기</h4><div class="mdhelp">${[['/', '줄 맨 앞에서 메뉴'], ['**굵게**', '<b>굵게</b>'], ['==형광펜==', '<span class="hl-y">형광펜</span>'], ['~~취소선~~', '<s>취소선</s>'], ['## 제목', '<b>제목</b>'], ['- 목록', '• 목록'], ['> 인용', '인용 상자']].map(([a, b]) => `<div><span class="ic2">${esc(a)}</span><span>${b}</span></div>`).join('')}</div><h4 class="mt24">말머리</h4><div class="t" style="line-height:1.9">${S.config.tags.map((x) => TG(x)).join(' ')}<br><span class="xs">질문은 답을 받고 싶을 때 · 인증은 공부 · 운동 기록</span></div>` }
   } },
   topics: { title: '주제', tab: '주제', nav: '주제', load: async () => { S.data.topics = await api('/api/topics') }, view: () => ({ html: `<div class="pad wpad tpad">
     <div class="top"><span class="big">주제</span><span class="xs sp">#주제마다 최근 이야기</span></div>
@@ -939,7 +1078,7 @@ const SCREENS = {
       <div class="ansgrid">${q.answers.map((a) => `<div class="acd"><div class="row">${AVU(a.author, 24)}<span class="xs ell f1">${NAME(a.author)} · ${when(a.createdAt)}</span>${a.mine || !S.me ? '' : `<a class="xs" data-sheet="ansMenu" data-v="${a.id}" aria-label="답 메뉴">${ic('ellipsis')}</a>`}</div><div class="at">${esc(a.body)}</div><div class="meta">${STK.slice(0, 3).map((s) => `<a data-act="react" data-v="answer|${a.id}|${s.k}" style="${a.myReaction === s.k ? 'font-weight:700;color:var(--ac)' : ''}">${STKI(s.k)} ${a.reactions[s.k] || ''}</a>`).join('')}</div></div>`).join('') || `<div class="xs">${past ? '이날은 답이 없었어요' : '아직 답이 없어요. 첫 답을 남겨요'}</div>`}</div>
       <div class="xs c mt12">새로 온 답부터 보여요 · 인기 순은 없어요</div>
       <div class="pastq"><div class="lbl2 mt16">지난 질문</div>${pastList}</div></div>`,
-      rail: `<h4>지난 질문</h4>${pastList}` }
+      rail: `<h3>지난 질문</h3>${pastList}` }
   } },
   meets: { title: '모임', tab: '모임', nav: '모임', load: async () => { S.data.meets = await api('/api/meets'); S.mshow = 0 }, view: () => {
     const L = S.data.meets.list
@@ -954,7 +1093,7 @@ const SCREENS = {
       <div class="mlh"><h2>모임 둘러보기</h2><span class="xs" data-res>${rest.length}개${rest.length > 1 ? ' · 최근 이야기 순' : ''}</span></div>${meetFilterBar(restAll)}
       <div data-res>${rest.length ? `<div class="mgrid2" data-mrest>${shown.map(meetCard).join('')}</div>${rest.length > shown.length ? `<a class="btn wide gh mt12" data-act="meetMore">${ic('chevron-down')} 모임 더 보기 · ${shown.length} / ${rest.length}</a>` : ''}` : `<div class="empty"><div class="circ" style="background:#E3F3EA;color:#2F9A5E">${ic('users-round')}</div><div class="h2">${restAll.length ? '고른 조건에 맞는 모임이 없어요' : mine.length ? '다른 모임은 아직 없어요' : '아직 모임이 없어요'}</div><p class="s mt4">같은 취미 · 같은 동아리끼리 첫 모임을 열어 봐요</p>${S.me && S.me.status !== 'suspended' ? `<a class="btn mt16" data-sheet="meetNew">${ic('plus')} 모임 만들기</a>` : ''}</div>`}</div>
       </div>`,
-      rail: `<h4>모임은</h4><div class="t" style="line-height:1.9">${ic('check')} 회원 누구나 열어요 (대표는 3개까지)<br>${ic('check')} 잠긴 모임 · 미성년자 제한은 운영진이 확인한 뒤 열려요<br>${ic('check')} 모임 공부방을 열 수 있어요<br>${ic('check')} 운영진은 안전을 위해 잠긴 모임 안도 볼 수 있어요</div>` }
+      rail: `<h3>모임은</h3><div class="t" style="line-height:1.9">${ic('check')} 회원 누구나 열어요 (대표는 3개까지)<br>${ic('check')} 잠긴 모임 · 미성년자 제한은 운영진이 확인한 뒤 열려요<br>${ic('check')} 모임 공부방을 열 수 있어요<br>${ic('check')} 운영진은 안전을 위해 잠긴 모임 안도 볼 수 있어요</div>` }
   } },
   meet: { title: '모임', tab: '모임', nav: '모임', load: async (id) => {
     S.data.meet = await api(`/api/meets/${encodeURIComponent(id)}`)
@@ -1000,13 +1139,13 @@ const SCREENS = {
       ${body}</div>` }
   } },
 
-  // ── 공부방: 공부 타이머 · D-day · 오늘 할 일 · 타임테이블 · 자리 · 같이 공부하기 방 (기록은 나만 봐요) ──
+  // ── 공부방: 공부 타이머 · D‑day · 오늘 할 일 · 타임테이블 · 자리 · 같이 공부하기 방 (기록은 나만 봐요) ──
   study: { title: '공부방', tab: '공부방', nav: '공부방', load: async () => {
     if (S.me) await Promise.all([loadStudy(), api('/api/study/room/all').then((r) => (S.data.seats = r))])
   }, view: () => {
     if (!S.me) return { html: `<div class="pad">
       <div class="top"><span class="big">공부방</span><span class="xs sp">같이 켜 두고 각자 공부해요</span></div>
-      <div class="card" style="padding:16px"><b class="h3">공부 타이머 · 같이 공부하기는 회원만 써요</b><div class="t mt8" style="line-height:1.9">${ic('check')} 공부 타이머 · 오늘 할 일 · D-day · 타임테이블<br>${ic('check')} 같이 공부하기 방에서는 이름표 · 과목 · 오늘 공부 시간만 보여요<br>${ic('check')} 채팅은 켠 사람끼리만 · 1:1 쪽지는 없어요<br>${ic('check')} 공부 기록은 나만 봐요 · 운영진도 못 봐요</div><a class="btn wide mt16" data-sheet="join">가입하고 공부 시작하기</a></div>
+      <div class="card" style="padding:16px"><b class="h3">공부 타이머 · 같이 공부하기는 회원만 써요</b><div class="t mt8" style="line-height:1.9">${ic('check')} 공부 타이머 · 오늘 할 일 · D‑day · 타임테이블<br>${ic('check')} 같이 공부하기 방에서는 이름표 · 과목 · 오늘 공부 시간만 보여요<br>${ic('check')} 채팅은 켠 사람끼리만 · 1:1 쪽지는 없어요<br>${ic('check')} 공부 기록은 나만 봐요 · 운영진도 못 봐요</div><a class="btn wide mt16" data-sheet="join">가입하고 공부 시작하기</a></div>
       <a class="li mt8" href="#/edu">${ic('book-open')}<span class="f1 t">에듀 강의는 가입하지 않아도 읽어요</span>${ic('chevron-right')}</a></div>`, rail: GUEST_RAIL }
     const st = S.data.study
     const total = st.goal
@@ -1032,13 +1171,13 @@ const SCREENS = {
         ${st.active
           ? `<div class="tnow"><i class="gdot"></i><b>${esc(st.active.subject)}</b> 공부 중 · ${esc(st.rooms.find((r) => r.id === st.active.room)?.name || '모임 공부방')}</div><div class="tbtn"><a class="btn f1" href="#/room/${encodeURIComponent(st.active.room)}">${ic('door-open')} 공부방으로 돌아가기</a><a class="btn gh" href="#/studylog">${ic('history')} 기록</a></div>`
           : `<div class="tsub" role="radiogroup" aria-label="과목">${Object.keys(SUBJ).map((s) => `<a class="${S.subject === s ? 'on' : ''}" data-act="pick" data-v="subject|${s}" role="radio" aria-checked="${S.subject === s}" style="--c:${SUBJ[s]}">${s}</a>`).join('')}</div><div class="tbtn"><button class="btn f1" data-act="startStudy" data-v="all">${ic('play')} ${esc(S.subject)} 공부 시작</button><a class="btn gh" href="#/rooms">${ic('users')} 방 고르기</a><a class="btn gh ibt" href="#/studylog" aria-label="공부 기록" title="공부 기록">${ic('history')}</a></div>`}</div>
-      ${studyLinks()}<div class="dday">${st.ddays.map((d) => `<span class="dd" title="${esc(d.title)} · ${esc(d.day)}"><b>${d.left ? `D-${d.left}` : 'D-day'}</b><span class="dt">${esc(d.title)}</span><a data-act="delDday" data-v="${d.id}" aria-label="지우기">${ic('x')}</a></span>`).join('')}<a class="dd add" data-sheet="ddayAdd">${ic('plus')} D-day</a></div>
+      ${studyLinks()}<div class="dday">${st.ddays.map((d) => `<span class="dd" title="${esc(d.title)} · ${esc(d.day)}"><b>${d.left ? `D-${d.left}` : 'D‑day'}</b><span class="dt">${esc(d.title)}</span><a data-act="delDday" data-v="${d.id}" aria-label="지우기">${ic('x')}</a></span>`).join('')}<a class="dd add" data-sheet="ddayAdd">${ic('plus')} D‑day</a></div>
       <div class="card etodo"><div class="row"><b class="h3">오늘 할 일</b><span class="xs sp">${done} / ${st.todos.length}</span><a class="xs lnk" data-sheet="todoAdd">+ 더하기</a></div>${st.todos.map((t) => `<div class="td${t.done ? ' on' : ''}" data-act="toggleTodo" data-v="${t.id}"><span class="ck">${t.done ? ic('check') : ''}</span>${t.done ? `<s>${esc(t.text)}</s>` : esc(t.text)}${t.subject ? `<em style="--c:${SUBJ[t.subject]}">${esc(t.subject)}</em>` : ''}<a class="xs" data-act="delTodo" data-v="${t.id}" aria-label="지우기" style="margin-left:${t.subject ? '4px' : 'auto'}">${ic('x')}</a></div>`).join('') || '<div class="xs mt8">오늘 할 일을 더해 봐요</div>'}</div>
         <div class="card ett"><div class="row"><b class="h3">타임테이블</b><span class="xs sp">한 칸 = 10분</span></div>${ttRows.length ? `<div class="tt">${ttRows.map((h) => `<span>${h}</span>${Array.from({ length: 6 }, (_, k) => { const s = st.table.cells[h * 6 + k]; return `<i${s ? ` style="background:${SUBJ[s]}"` : ''}></i>` }).join('')}`).join('')}</div><div class="ttlg">${subj.map(([s, m]) => `<span><i style="background:${SUBJ[s]}"></i>${esc(s)} ${hm(m)}</span>`).join('')}</div>` : '<div class="ttnone">공부를 시작하면 10분마다 칸이 과목 색으로 채워져요</div>'}</div></div>
       <div class="lbl2">같이 공부 중 <span class="xs">모여봄 공부방 · 이름표 · 과목 · 오늘 공부 시간만 보여요</span></div>${mates}
       <div class="lbl2">같이 공부하기 방 <a class="xs lnk" href="#/rooms">모두 보기 · 방 만들기</a></div><div class="rooms2">${st.rooms.slice(0, 6).map((r) => `<a class="room" href="#/rooms">${roomHead(r)}<em class="live">${r.count}명</em></a>`).join('')}</div>
       </div>`,
-      rail: `<h4>지난 7일</h4><div class="wk">${st.week.map((d, i) => `<div${i === 6 ? ' class="on"' : ''}><i style="height:${Math.max(3, (d.mins / Math.max(60, ...st.week.map((x) => x.mins))) * 72)}px"></i>${W[new Date(`${d.day}T12:00:00+09:00`).getUTCDay()]}</div>`).join('')}</div><div class="xs mt8">${hm(st.week.reduce((m, d) => m + d.mins, 0))} · 하루 평균 ${hm(st.week.reduce((m, d) => m + d.mins, 0) / 7)}</div><a class="xs lnk" href="#/studylog">기록 자세히 ›</a><h4 class="mt24">기록은 나만 봐요</h4><div class="s">운영진도 못 봐요. 같이 공부하기 방에 있는 동안만 같은 방 사람에게 과목과 오늘 공부 시간이 보여요</div>` }
+      rail: `<h3>지난 7일</h3><div class="wk">${st.week.map((d, i) => `<div${i === 6 ? ' class="on"' : ''}><i style="height:${Math.max(3, (d.mins / Math.max(60, ...st.week.map((x) => x.mins))) * 72)}px"></i>${W[new Date(`${d.day}T12:00:00+09:00`).getUTCDay()]}</div>`).join('')}</div><div class="xs mt8">${hm(st.week.reduce((m, d) => m + d.mins, 0))} · 하루 평균 ${hm(st.week.reduce((m, d) => m + d.mins, 0) / 7)}</div><a class="xs lnk" href="#/studylog">기록 자세히 ›</a><h4 class="mt24">기록은 나만 봐요</h4><div class="s">운영진도 못 봐요. 같이 공부하기 방에 있는 동안만 같은 방 사람에게 과목과 오늘 공부 시간이 보여요</div>` }
   } },
   // ── 에듀: 강의 · 누구나 로그인 없이 읽어요 (읽은 곳 · 필기는 이 기기에만 · 공부 타이머는 공부방에서) ──
   edu: { title: '에듀', tab: '에듀', nav: '에듀', load: async () => { S.data.edu = await api('/api/edu') }, view: () => {
@@ -1083,18 +1222,18 @@ const SCREENS = {
     const total = L.reduce((m, l) => m + l.minutes, 0)
     const doneN = L.filter((l) => R.includes(l.id)).length
     const allDone = L.length > 0 && doneN === L.length
-    const cur = `<div class="card ecur"><div class="row"><h3 class="f1">커리큘럼</h3><span class="xs tn">${doneN} / ${L.length}강 들음</span></div>${L.map((l, i) => {
+    const cur = `<div class="card ecur"><div class="row"><h2 class="f1">커리큘럼</h2><span class="xs tn">${doneN} / ${L.length}강 들음</span></div>${L.map((l, i) => {
       const st = R.includes(l.id) ? 'done' : next && l.id === next.id ? 'now' : ''
       return `<a class="${st}" href="#/lesson/${l.id}"><span class="no">${st === 'done' ? ic('check') : i + 1}</span><div class="f1"><div class="t">${esc(l.title)}</div><div class="m">약 ${l.minutes}분</div></div>${st === 'now' && doneN ? '<span class="lvp dk">이어서</span>' : ic('chevron-right')}</a>`
     }).join('') || '<div class="xs">아직 올린 강이 없어요</div>'}</div>`
     const intro = `<div class="card eint"><h3>이 강의는</h3><p>${esc(c.intro || '강의자가 아직 소개를 쓰지 않았어요')}</p>${next ? `<a class="btn wide mt12" href="#/lesson/${next.id}">${ic('play')} ${allDone ? '처음부터 다시 듣기' : doneN ? `${L.indexOf(next) + 1}강부터 이어서` : '1강부터 듣기'}</a>` : ''}</div>`
     const links = `${c.prev ? `<a class="card elink" href="#/course/${c.prev.id}">${ic('corner-up-left')}<span class="f1" style="min-width:0"><span class="xs">먼저 들으면 좋은 강의</span><b class="t ell" style="display:block">${esc(c.prev.title)}</b></span>${ic('chevron-right')}</a>` : ''}${(c.next || []).map((x) => `<a class="card elink" href="#/course/${x.id}">${ic('corner-down-right')}<span class="f1" style="min-width:0"><span class="xs">이어서 들으면 좋은 강의</span><b class="t ell" style="display:block">${esc(x.title)}</b></span>${ic('chevron-right')}</a>`).join('')}`
-    const who = `<div class="card eint"><h3>강의자</h3><div class="row">${AVU(c.author, 32)}<div class="f1"><b class="t">${ENAME(c.author)}</b><div class="xs row" style="gap:4px">${ic('badge-check')} 운영진이 인정한 강의자</div></div></div></div>`
+    const who = () => `<div class="card eint"><h3>강의자</h3><div class="row">${AVU(c.author, 32)}<div class="f1"><b class="t">${ENAME(c.author)}</b><div class="xs row" style="gap:4px">${ic('badge-check')} 운영진이 인정한 강의자</div></div></div></div>`
     return { title: c.title, html: `<div class="pad epad">
       <div class="top"><a href="#/edu" aria-label="에듀로">${ic('arrow-left')}</a><b class="h3">강의</b><span class="sp"></span>${SHARE(`/course/${c.id}`)}${c.mine ?`<a class="btn sm gh" href="#/lecture/${c.id}">${ic('pencil')} 고치기</a>` : ''}</div>
       <section class="echd" style="--cc:${CC[c.subject] || CC.기타}"><span class="pl">${esc(c.subject)} · ${esc(c.level)}</span><h1>${esc(c.title)}</h1><div class="er">${AVU(c.author, 20)}<span>${ENAME(c.author)}</span><span>${ic('list-video')} ${L.length}강</span><span>${ic('clock')} 약 ${total}분</span><span>${ic('message-circle')} 질문 ${d.qCount}</span></div>${allDone ? `<span class="pl ok">${ic('trophy')} 다 들었어요 · 완주 기록에 남았어요</span>` : ''}</section>
-      ${cur}<div class="phone-only">${intro}${links}${who}</div></div>`,
-      cards: `${intro}${links}${who}` }
+      ${cur}<div class="phone-only"><h2 class="sr1">강의 소개 · 강의자</h2>${intro}${links}${who()}</div></div>`,
+      cards: `${intro}${links}${who()}` }
   } },
   // 오답 노트: 강의 확인 문제를 틀리면 이 기기에 모여요 · 다시 풀어 맞히면 빠져요
   wrongs: { title: '오답 노트', nav: '에듀', view: () => {
@@ -1166,7 +1305,7 @@ const SCREENS = {
       : breakLeft > 0
         ? `<div class="rclk"><div class="bigring" style="--p:${Math.round((1 - breakLeft / 300000) * 100)}"><div><b data-tick="break">${clock(breakLeft / 1000).slice(2)}</b><span>쉬는 중 · 5분</span></div></div><div class="rinfo"><div class="row mt16 rbtns" style="justify-content:center"><a class="btn" data-act="startStudy" data-v="${r.room.id}">${ic('play')} 다시 공부하기</a></div>${goal}</div></div>`
         : `<div class="c rstart"><div class="h2" style="color:#fff">여기서 같이 공부할까요?</div><p class="s mt4" style="color:#A9AAB4">무엇을 공부할지 골라요</p>${chips('subject', S.subject)}<a class="btn mt16" data-act="startStudy" data-v="${r.room.id}">${ic('play')} ${esc(S.subject)} 공부 시작</a></div>${goal}`
-    const goal = `<div class="rgoal"><div class="row"><span>오늘 목표 ${hm(st.goal)}</span><b class="sp" data-tick="goal">${Math.min(100, Math.round((todaySec() / 60 / st.goal) * 100))}%</b></div><div class="subj">${subj.map(([s, m]) => `<i style="flex:${m};background:${SUBJ[s]}"></i>`).join('')}<i class="rest" style="flex:${Math.max(1, st.goal - st.today.total)}"></i></div>${lgView(subj, '오늘 첫 공부예요', dd ? `<span class="sp">${dd.left ? `D-${dd.left}` : 'D-day'} ${esc(dd.title)}</span>` : '')}</div>`
+    const goal = `<div class="rgoal"><div class="row"><span>오늘 목표 ${hm(st.goal)}</span><b class="sp" data-tick="goal">${Math.min(100, Math.round((todaySec() / 60 / st.goal) * 100))}%</b></div><div class="subj">${subj.map(([s, m]) => `<i style="flex:${m};background:${SUBJ[s]}"></i>`).join('')}<i class="rest" style="flex:${Math.max(1, st.goal - st.today.total)}"></i></div>${lgView(subj, '오늘 첫 공부예요', dd ? `<span class="sp">${dd.left ? `D-${dd.left}` : 'D‑day'} ${esc(dd.title)}</span>` : '')}</div>`
     const todos = `<div class="rtodo"><div class="row"><b class="t">오늘 할 일</b><span class="xs sp">${done} / ${st.todos.length}</span><a class="xs lnk" data-sheet="todoAdd">+ 더하기</a></div>${st.todos.map((t) => `<div class="td${t.done ? ' on' : ''}" data-act="toggleTodo" data-v="${t.id}"><span class="ck">${t.done ? ic('check') : ''}</span><span class="f1">${t.done ? `<s>${esc(t.text)}</s>` : esc(t.text)}</span>${t.subject ? `<em style="--c:${SUBJ[t.subject]}">${esc(t.subject)}</em>` : ''}</div>`).join('') || '<div class="xs mt8">할 일을 더하면 공부하면서 하나씩 지워요</div>'}</div>`
     const wmax = Math.max(60, ...st.week.map((x) => x.mins))
     const wtot = st.week.reduce((m, d) => m + d.mins, 0)
@@ -1257,7 +1396,7 @@ const SCREENS = {
       ${l.no === 1 && c.prev ? `<a class="note bl mb8 eprevn" href="#/course/${c.prev.id}">${ic('corner-up-left')}<span class="f1">먼저 들으면 좋은 강의 · <b>${esc(c.prev.title)}</b></span>${ic('chevron-right')}</a>` : ''}
       ${stage}
       <div class="xs c mt8 desk-only">← → 키로 넘겨요 · 집중 모드는 한 번에 쭉 읽어요</div>
-      <div class="phone-only">${toc}${memo}</div>
+      <div class="phone-only"><h2 class="sr1">이 강의 차례 · 내 필기</h2>${toc}${memo}</div>
       ${qs}
       <div class="row mt16" style="justify-content:center;gap:12px"><a class="xs lnk" data-sheet="copyright">${ic('copyright')} 저작권 신고</a>${L.mine ? `<a class="xs lnk" href="#/lecture/${c.id}/${l.id}">${ic('pencil')} 이 강 고치기</a>` : ''}</div></div>`,
       cards: `${toc}${memo}` }
@@ -1267,7 +1406,7 @@ const SCREENS = {
     const f = S.apply
     const app = me.app
     const top = `<div class="top"><a href="#/edu" aria-label="뒤로">${ic('arrow-left')}</a><b class="h3">강의자 신청</b></div>`
-    const rail = `<h4>강의자가 되면</h4><div class="t" style="line-height:1.9">이름표에 ${ic('graduation-cap')} 강의자 표시가 붙어요<br>에듀에 강의를 쓸 수 있어요<br>강의 질문에 답할 수 있어요</div><h4>인정을 거둘 때</h4><div class="s">규칙을 어기거나 남의 자료를 옮기면 운영진이 인정을 거둘 수 있어요</div>`
+    const rail = `<h3>강의자가 되면</h3><div class="t" style="line-height:1.9">이름표에 ${ic('graduation-cap')} 강의자 표시가 붙어요<br>에듀에 강의를 쓸 수 있어요<br>강의 질문에 답할 수 있어요</div><h4>인정을 거둘 때</h4><div class="s">규칙을 어기거나 남의 자료를 옮기면 운영진이 인정을 거둘 수 있어요</div>`
     if (me.lecturer) return { html: `<div class="pad">${top}<div class="empty"><div class="circ" style="background:var(--grs);color:#1E7A48">${ic('graduation-cap')}</div><div class="h2">이미 강의자예요</div><a class="btn mt16" href="#/lecture">강의 쓰기</a></div></div>`, rail }
     if (app?.status === 'wait') return { html: `<div class="pad">${top}<div class="empty"><div class="circ" style="background:var(--yl);color:#8A6500">${ic('hourglass')}</div><div class="h2">운영진이 확인하고 있어요</div><p class="s mt4">'${esc(app.topic)}' · ${when(app.createdAt)} 신청 · 보통 3일 안에 알림으로 답해요</p></div></div>`, rail }
     return { html: `<div class="pad">${top}
@@ -1296,17 +1435,19 @@ const SCREENS = {
     if (S.ed?.key === key) return
     const l = lid === 'new' ? null : S.data.ce.lessons.find((x) => String(x.id) === String(lid))
     if (lid !== 'new' && !l) throw Object.assign(new Error('없는 강이에요'), { status: 404 })
-    S.ed = { key, courseId: c.id, id: l?.id || 0, title: l?.title || '', blocks: l ? structuredClone(l.blocks) : [{ t: 'text', text: '' }], preview: false }
+    S.ed = { key, courseId: c.id, id: l?.id || 0, title: l?.title || '', blocks: l ? structuredClone(l.blocks) : [{ t: 'text', text: '' }], preview: false, open: !!l?.open, hidden: !!l?.hidden, hiddenReason: l?.hiddenReason || '', savedAt: l?.updatedAt || 0 }
   }, view: (cid, lid) => {
     if (!cid) {
       const e = S.data.edu
       if (!e.me?.lecturer) return { html: `<div class="pad"><div class="top"><a href="#/edu" aria-label="뒤로">${ic('arrow-left')}</a><b class="h3">강의 쓰기</b></div><div class="empty"><div class="circ" style="background:var(--bls);color:#2D5FC4">${ic('graduation-cap')}</div><div class="h2">강의는 강의자만 써요</div><p class="s mt4">운영진이 인정한 강의자만 에듀에 강의를 써요</p><a class="btn mt16" href="#/lecture/apply">강의자 신청</a></div></div>` }
+      if (lwWide()) return { html: lwList() } // PC · 태블릿: 작업대 (1안)
       return { html: `<div class="pad"><div class="top"><a href="#/edu" aria-label="뒤로">${ic('arrow-left')}</a><b class="h3">강의 쓰기</b></div>
         <div class="row"><span class="chip ac" style="margin:0">${ic('graduation-cap')} 강의자</span><b class="h2">${NAME(S.me)}</b></div>
         <div class="lbl2">내 강의 ${e.me.mine.length}</div>
         ${e.me.mine.map((c) => `<a class="li" href="#/lecture/${c.id}">${ic('book-open')}<span class="f1 t">${esc(c.title)}<div class="xs">${esc(c.subject)} · 올린 강 ${c.open} / ${c.lessons}${c.hidden ? ' · 운영진이 숨김' : ''}</div></span>${ic('chevron-right')}</a>`).join('') || '<div class="xs">아직 만든 강의가 없어요</div>'}
         <div class="lbl2">새 강의 만들기</div>${courseForm(S.cform)}</div>` }
     }
+    if (lwWide()) return { html: lid ? lwLesson() : lwCourse(), title: lid ? `${lwN()}강 쓰기 · ${S.data.ce.course.title}` : `${S.data.ce.course.title} · 강의 쓰기` } // PC · 태블릿: 작업대 (1안) · 탭 제목은 쪽마다 달라요
     const ce = S.data.ce
     const c = ce.course
     if (!lid) return { html: `<div class="pad">
@@ -1317,7 +1458,7 @@ const SCREENS = {
       ${ce.lessons.map((l, k) => `<a class="toc2${l.open && !l.hidden ? ' d' : ''}" href="#/lecture/${c.id}/${l.id}"><span class="n">${l.open && !l.hidden ? ic('check') : k + 1}</span>${k + 1}강 ${esc(l.title)}<span class="xs sp">${l.hidden ? '숨겨짐' : l.open ? '올림' : '쓰는 중'}</span></a>`).join('') || '<div class="xs">아직 강이 없어요. 첫 강을 써 봐요</div>'}
       <a class="btn wide gh mt8" href="#/lecture/${c.id}/new">${ic('plus')} 새 강 쓰기</a>
       <div class="lbl2">강의 정보</div>${courseForm(S.cform)}
-      <a class="xs lnk mt16" style="display:block;text-align:center;color:#C2306A" data-sheet="courseDel">이 강의 지우기</a></div>` }
+      <a class="xs lnk mt16" style="display:block;text-align:center;color:#C2306A" data-sheet="courseDel">이 강의 지우기</a></div>`, title: `${c.title} · 강의 쓰기` }
     const e = S.ed
     const n = e.id ? ce.lessons.findIndex((x) => x.id === e.id) + 1 : ce.lessons.length + 1
     const LB = { text: '글', code: '코드', key: '핵심', quiz: '확인 문제' }
@@ -1330,7 +1471,7 @@ const SCREENS = {
       ${e.blocks.map((b, i) => `<div class="blk"><div class="row" style="margin-bottom:8px"><span class="xs f1">${LB[b.t]}</span><a data-act="edMove" data-v="${i}|-1" aria-label="위로">${ic('arrow-up')}</a><a data-act="edMove" data-v="${i}|1" aria-label="아래로">${ic('arrow-down')}</a><a data-act="edDel" data-v="${i}" aria-label="빼기">${ic('x')}</a></div>${blockEdit(b, i)}</div>`).join('')}
       <div class="row mt8" style="flex-wrap:wrap;gap:8px">${[['text', '글'], ['code', '코드'], ['key', '핵심'], ['quiz', '확인 문제']].map(([k, x]) => `<a class="chip" data-act="edAdd" data-v="${k}" style="margin:0">${ic('plus')} ${x}</a>`).join('')}</div>`}
       <div class="xs mt12">강의 맨 아래에는 '저작권 신고' 단추가 저절로 붙어요 · 연락처 · 학교 이름은 올릴 수 없어요</div>
-      ${e.id ? '<a class="xs lnk mt12" style="display:block;color:#C2306A" data-sheet="lessonDel">이 강 지우기</a>' : ''}</div>` }
+      ${e.id ? '<a class="xs lnk mt12" style="display:block;color:#C2306A" data-sheet="lessonDel">이 강 지우기</a>' : ''}</div>`, title: `${n}강 쓰기 · ${c.title}` }
   } },
 
   // ── 나 · 알림 · 설정 ──
@@ -1402,7 +1543,7 @@ const SCREENS = {
         <a class="li" data-sheet="install" style="border-top:1px solid var(--line);margin-top:8px;padding-bottom:2px">${ic('smartphone')}<span class="f1 t">앱처럼 깔기<div class="xs">홈 화면에 모여봄 아이콘 만들기</div></span>${ic('chevron-right')}</a></div>
       <div class="lbl2">계정</div>
       <div class="card" style="padding:0 12px">
-        <a class="li" data-sheet="${left ? '' : 'rename'}" ${left ? '' : 'data-act="renameOpen"'}>${ic('refresh-cw')}<span class="f1 t">이름표 바꾸기<div class="xs">${left ? `${left}일 뒤에 바꿀 수 있어요` : '지금 바꿀 수 있어요'} · ${TAG_KINDS(S.me.age).join(' · ')}</div></span>${ic('chevron-right')}</a>
+        <a class="li"${left ? '' : ' data-sheet="rename" data-act="renameOpen"'}>${ic('refresh-cw')}<span class="f1 t">이름표 바꾸기<div class="xs">${left ? `${left}일 뒤에 바꿀 수 있어요` : '지금 바꿀 수 있어요'} · ${TAG_KINDS(S.me.age).join(' · ')}</div></span>${left ? '' : ic('chevron-right')}</a>
         <a class="li" data-sheet="password">${ic('key-round')}<span class="f1 t">비밀번호 바꾸기</span>${ic('chevron-right')}</a>
         <a class="li" data-sheet="newCode">${ic('shield')}<span class="f1 t">새 복구 코드 만들기<div class="xs">잃어버렸을 때 · 예전 코드는 못 쓰게 돼요</div></span>${ic('chevron-right')}</a></div>
       <div class="lbl2">로그인한 기기 <span class="xs">기기 · 브라우저 이름만 남겨요</span></div>
@@ -1759,6 +1900,7 @@ async function chatPoll() {
   box.querySelector('.chatempty')?.remove()
   box.insertAdjacentHTML('beforeend', r.list.map(chatLine).join(''))
   icons()
+  tabbable() // 새로 온 줄의 '채팅 메뉴'도 Tab 으로 닿게
   if (atBottom || r.list.some((c) => c.mine)) box.scrollTop = box.scrollHeight
 }
 // 같은 방 사람 다시 받기 (채팅 칸에 쓰는 중이면 화면은 다시 그리지 않아요)
@@ -1874,7 +2016,7 @@ const SHEETS = {
     <a class="li" href="tel:109">${ic('phone')}<span class="f1 t">109 자살 예방 상담<div class="xs">24시간</div></span><span class="btn sm gh">연결</span></a>
     ${S.me ? `<a class="li" data-act="postStaff">${ic('message-circle')}<span class="f1 t">운영진에게만 보내기<div class="xs">글은 안 올라가고 당번이 먼저 살펴봐요</div></span>${ic('chevron-right')}</a>` : ''}
     <button class="btn wide gh mt12" data-act="postAnyway">그래도 올리기</button><div class="xs mt8 c">올려도 괜찮아요 · 운영진이 먼저 살펴봐요</div>`,
-  ddayAdd: () => `<b class="h2">D-day 만들기</b><div class="lbl2">이름</div><input class="in" data-bind="form.dtitle" value="${esc(S.form.dtitle || '')}" maxlength="20" placeholder="예: 기말고사"><div class="lbl2">날짜</div><input class="in" type="date" data-bind="form.dday" value="${esc(S.form.dday || '')}" min="${today()}"><button class="btn wide mt16" data-act="addDday">만들기</button>`,
+  ddayAdd: () => `<b class="h2">D‑day 만들기</b><div class="lbl2">이름</div><input class="in" data-bind="form.dtitle" value="${esc(S.form.dtitle || '')}" maxlength="20" placeholder="예: 기말고사"><div class="lbl2">날짜</div><input class="in" type="date" data-bind="form.dday" value="${esc(S.form.dday || '')}" min="${today()}"><button class="btn wide mt16" data-act="addDday">만들기</button>`,
   todoAdd: () => `<b class="h2">할 일 더하기</b><input class="in mt12" data-bind="form.todo" value="${esc(S.form.todo || '')}" maxlength="40" placeholder="예: 영어 단어 30개" data-enter="addTodo"><div class="lbl2">과목</div><div class="chips wrap" style="margin:0">${S.config.subjects.map((s) => `<a class="chip${S.form.tsubj === s ? ' on' : ''}" data-act="pick" data-v="form.tsubj|${esc(s)}">${esc(s)}</a>`).join('')}</div><div class="lbl2">얼마나 걸릴까요?</div><div class="seg">${[10, 30, 60, 90].map((m) => `<span class="${Number(S.form.tmin) === m ? 'on' : ''}" data-act="pick" data-v="form.tmin|${m}">${hm(m)}</span>`).join('')}</div><button class="btn wide mt16" data-act="addTodo">더하기</button>`,
   still: () => `<div class="c"><div class="circ" style="background:var(--yl);color:#8A6500">${ic('timer')}</div><b class="h2 mt8" style="display:block">아직 공부 중이에요?</b><div class="s mt4">2시간째 타이머가 켜져 있어요<br>5분 안에 답이 없으면 저절로 멈추고, 물어본 때까지만 기록해요</div></div><div class="row mt16"><button class="btn gh f1" data-act="stillNo">여기까지</button><button class="btn f1" data-act="stillYes">계속할게요</button></div>`,
   clearStudy: () => `<b class="h2">공부 기록 지우기</b><div class="s mt4">끝난 공부 기록을 모두 지워요. 되돌릴 수 없어요</div><div class="row mt16"><button class="btn gh f1" data-act="close">그만두기</button><button class="btn dk f1" data-act="clearStudy">모두 지우기</button></div>`,
@@ -1904,6 +2046,8 @@ const SHEETS = {
   copyright: () => `<b class="h2">저작권 신고</b><div class="s mt4">남의 책 · 문제집 · 유료 강의 · 웹툰을 통째로 옮긴 부분이 있나요? 신고하면 강의를 바로 숨기고 운영진이 확인해요. 강의자에게도 알려요</div>${S.me ? '<button class="btn wide mt16" data-act="copyReport">저작권 신고 보내기</button>' : '<div class="note mt12">회원이 아니어도 아래로 알려 주면 운영진이 확인해요</div>'}<div class="xs mt12">권리자 연락 · ${S.config.copyright ? esc(S.config.copyright) : '운영진이 정하면 여기에 보여요'}</div><a class="btn wide gh mt8" data-act="close">닫기</a>`,
   courseDel: () => `<b class="h2">이 강의를 지울까요?</b><div class="s mt4">모든 강과 질문이 함께 사라지고 되돌릴 수 없어요</div><div class="row mt16"><button class="btn gh f1" data-act="close">그만두기</button><button class="btn dk f1" data-act="courseDel">지우기</button></div>`,
   lessonDel: () => `<b class="h2">이 강을 지울까요?</b><div class="s mt4">이 강의 질문도 함께 사라지고 되돌릴 수 없어요</div><div class="row mt16"><button class="btn gh f1" data-act="close">그만두기</button><button class="btn dk f1" data-act="lessonDel">지우기</button></div>`,
+  // 작업대 차례 서랍 (PC 1200px 아래 · 태블릿): PC 왼쪽 차례 칸과 같은 내용
+  ltoc: () => (S.data.ce ? `<nav class="ztoc" aria-label="차례">${lwToc(S.route.args[1] ? S.ed?.id || 'new' : 0)}</nav>` : ''),
   eduNo: () => `<b class="h2">강의자 신청 거절</b><div class="xs mt4">신청한 사람에게 이유를 알려요 · 고쳐서 다시 신청할 수 있어요</div><input class="in mt12" data-bind="form.why" value="${esc(S.form.why || '')}" maxlength="100" placeholder="예: 예시 글을 조금 더 자세히 써 주세요"><button class="btn wide mt16" data-act="aEduNo">거절 보내기</button>`,
   eduOff: () => `<b class="h2">강의자 인정 거두기</b><div class="s mt4">새 강의를 쓸 수 없게 돼요. 이미 올린 강의는 신고 · 살펴보기에서 따로 숨겨요</div><input class="in mt12" data-bind="form.why" value="${esc(S.form.why || '')}" maxlength="100" placeholder="이유"><button class="btn wide dk mt16" data-act="aEduOff">인정 거두기</button>`,
   question: () => `<b class="h2">${esc(dayLabel(S.arg))} 질문</b><div class="lbl2">목록에서 고르기</div><select class="in" data-bind="form.qid"><option value="">고르기</option>${S.data.qs.pool.map((q) => `<option value="${q.id}"${String(S.form.qid) === String(q.id) ? ' selected' : ''}>${esc(q.text)}</option>`).join('')}</select><div class="lbl2">아니면 새로 쓰기</div><input class="in" data-bind="form.qtext" value="${esc(S.form.qtext || '')}" maxlength="60" placeholder="누구나 한 줄로 답할 수 있게"><div class="xs mt4">학교 · 연락처 · 외모 · 성적 순위를 묻지 않아요</div><button class="btn wide mt16" data-act="aQuestion">예약하기</button>`,
@@ -1988,6 +2132,16 @@ const keyOf = (el) => {
   const a = el?.dataset?.act ? 'act' : el?.dataset?.sheet !== undefined ? 'sheet' : ''
   return a ? `[data-${a}="${CSS.escape(el.dataset[a])}"]${el.dataset.v !== undefined ? `[data-v="${CSS.escape(el.dataset.v)}"]` : ''}` : ''
 }
+// 장 고르기 점(.sdots): 장이 많아 한 줄에 다 안 들어가면 옆으로 미는 줄이에요 — 지금 장을 가운데에 두고, 더 있는 쪽 끝만 흐리게 (data-more = l · r · lr)
+// scrollIntoView 는 쪽까지 움직여서 줄 안에서만 직접 옮겨요
+const dotsMore = (d) => { d.dataset.more = (d.scrollLeft > 1 ? 'l' : '') + (d.scrollLeft + d.clientWidth < d.scrollWidth - 1 ? 'r' : '') }
+function dotsFit(root) {
+  for (const d of root.querySelectorAll('.sdots')) {
+    const on = d.querySelector('.on')
+    if (on) d.scrollLeft += on.getBoundingClientRect().left - d.getBoundingClientRect().left - (d.clientWidth - on.offsetWidth) / 2
+    dotsMore(d)
+  }
+}
 function render() {
   const fkey = keyOf(document.activeElement)
   const sc = SCREENS[S.route.name] || SCREENS.notFound
@@ -2024,13 +2178,13 @@ function render() {
     const foot = footOn ? docsFoot() : MORE.x.miniFoot()
     const own = v.cards || (v.rail ? `<div class="wg rl">${v.rail}</div>` : '')
     const right = `${!S.me && READER.includes(rn) ? `<div class="wg rl gright">${GUEST_RAIL}</div>` : ''}${own || (footOn ? '' : MORE.x.deskRail(rn))}`
-    main.innerHTML = v.wide ? `<div class="dsk one r-${rcls}"><div class="ccol">${v.html || ''}</div><aside class="rcol">${foot}</aside></div>` : `<div class="dsk two${home ? ' home' : ''} r-${rcls}"><div class="ccol">${v.html || ''}</div><aside class="rcol">${right}${foot}</aside></div>`
+    main.innerHTML = v.wide ? `<div class="dsk one r-${rcls}"><div class="ccol">${v.html || ''}</div><aside class="rcol">${foot}</aside></div>` : `<div class="dsk two${home ? ' home' : ''} r-${rcls}"><div class="ccol">${v.html || ''}</div><aside class="rcol"><h2 class="sr1">옆 칸 한눈에 보기</h2>${right}${foot}</aside></div>`
   } else main.innerHTML = (adm && S.me ? ATOP() : '') + (MODE === 'phone' && !adm && sc.tab ? phoneHead() : '') + (v.html || '')
   // 태블릿 가로(/m · 1000px~): 가운데 한 칸뿐인 쪽은 오른쪽에 그 쪽에 맞는 칸을 붙여 넓은 화면을 써요 (내용은 PC 오른쪽 칸과 같아요 · 넓게 쓰는 쪽은 그대로)
   const pad1 = !desk3 && MODE === 'phone' && L === 'std' && !adm && !S.loading && !S.err && matchMedia('(min-width: 1000px)').matches ? main.querySelector(':scope > .pad:not(.wpad):not(.me4):not(.epad):not(.swpad)') : null
   const side1 = pad1 ? `${!S.me && READER.includes(rn) ? `<div class="wg rl gright">${GUEST_RAIL}</div>` : ''}${v.cards || (v.rail ? `<div class="wg rl">${v.rail}</div>` : '') || MORE.x.deskRail(rn)}` : ''
   main.classList.toggle('tl2', !!side1)
-  if (side1) pad1.insertAdjacentHTML('afterend', `<aside class="tlr" aria-label="바로 가기">${side1}</aside>`)
+  if (side1) pad1.insertAdjacentHTML('afterend', `<aside class="tlr" aria-label="바로 가기"><h2 class="sr1">옆 칸 한눈에 보기</h2>${side1}</aside>`) // PC 옆 칸처럼 안 보이는 h2 를 먼저 — 없으면 h1 다음에 바로 h3 예요 (12-04)
   // 비상 스위치(글쓰기 · 가입 잠시 멈춤)가 켜져 있으면 본문 맨 위에 한 줄 — 끝나는 시각 · 까닭 (운영실 쪽은 실시간 현황에서 봐요)
   const pz = S.config?.pause
   const pzOn = !adm && pz ? ['write', 'signup'].filter((k) => pz[k]?.until > Date.now()) : []
@@ -2047,6 +2201,7 @@ function render() {
   $('#layer').innerHTML = S.sheet && SHEETS[S.sheet] ? `<div class="dim" data-act="close"></div><div class="sheet s-${S.sheet}" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${['lightbox', 'welcome'].includes(S.sheet) ? '' : `<a class="shx" data-act="close" aria-label="닫기" title="닫기">${ic('x')}</a>`}${SHEETS[S.sheet]()}</div>` : ''
   paintToast()
   icons()
+  dotsFit(main) // 아이콘이 그려져 단추 폭이 정해진 뒤에
   tabbable()
   // 큰 제목은 제목으로 읽혀요
   for (const el of main.querySelectorAll('.top .big')) el.setAttribute('role', 'heading'), el.setAttribute('aria-level', '1')
@@ -2059,11 +2214,15 @@ function render() {
   if (S.sheet && S.sheet !== S.lastSheet) $('#layer .sheet')?.focus({ preventScroll: true })
   else if (!S.sheet && S.lastSheet && S.sheetFrom) document.querySelector(S.sheetFrom)?.focus({ preventScroll: true })
   else if (fkey && !S.sheet) document.querySelector(fkey)?.focus({ preventScroll: true })
+  else if (fkey && S.sheet) ($('#layer .sheet')?.querySelector(fkey) || $('#layer .sheet'))?.focus({ preventScroll: true }) // 열린 판 안에서 칩 · 단추를 키보드로 누른 뒤에도 그 자리에 (없어졌으면 판에) — 안 그러면 누를 때마다 Tab 이 처음으로 돌아가요
   S.lastSheet = S.sheet
   if (S.route.name === 'write') saveDraft()
   keepAwake()
   afterRender()
   MORE.x.afterRender()
+  // 그린 뒤 덧붙인 단추(설정 스위치 · 운영실 카드 접기 · 플래너 '반복' …)도 Tab 으로 오게 한 번 더 — 덧붙이기 전에만 돌려서 키보드로 못 닿았어요 (12-04)
+  tabbable()
+  if (fkey && !S.sheet && document.activeElement === document.body) document.querySelector(fkey)?.focus({ preventScroll: true }) // 누르던 것이 덧붙인 단추였으면 이제 그 단추로
 }
 
 // ── 길찾기 ──
@@ -2593,7 +2752,7 @@ const ACT = {
     const d = S.data.study.ddays.find((x) => x.id === Number(id))
     setStudy(await DEL(`/api/ddays/${id}`))
     render()
-    if (d) undoToast(`'${d.title}' D-day 를 지웠어요`, async () => {
+    if (d) undoToast(`'${d.title}' D‑day 를 지웠어요`, async () => {
       setStudy(await POST('/api/ddays', { title: d.title, day: d.day }))
       render()
     })
@@ -2702,6 +2861,8 @@ const ACT = {
   },
   edAdd: (k) => {
     S.ed.blocks.push(k === 'quiz' ? { t: k, q: '', options: ['', ''], answer: 0, why: '' } : k === 'code' ? { t: k, name: '', code: '' } : { t: k, text: '' })
+    S.ed.focus = S.ed.blocks.length - 1 // 작업대: 새 블록이 있는 장을 미리 보기에
+    S.ed.pvk = undefined
     render()
   },
   edMove: (v) => {
@@ -2709,11 +2870,41 @@ const ACT = {
     const b = S.ed.blocks
     if (i + d < 0 || i + d >= b.length) return
     ;[b[i], b[i + d]] = [b[i + d], b[i]]
+    S.ed.focus = S.ed.focus === i ? i + d : S.ed.focus === i + d ? i : S.ed.focus // 고치던 블록을 따라가요
+    S.ed.pvk = undefined
     render()
+    // 작업대: 키보드 초점도 옮긴 블록의 같은 단추로 (그대로 두면 같은 자리에 온 다른 블록의 단추에 남아요) · 끝에 닿아 막히면 반대 단추로
+    const at = document.querySelector(`.lw .lblk[data-i="${i + d}"]`)
+    ;(at?.querySelector(`[data-act=edMove][data-v="${i + d}|${d}"]:not([aria-disabled])`) || at?.querySelector('[data-act=edMove]:not([aria-disabled])'))?.focus({ preventScroll: true })
   },
   edDel: (i) => {
     S.ed.blocks.splice(Number(i), 1)
+    const f = S.ed.focus
+    S.ed.focus = f == null || f === Number(i) ? undefined : f > Number(i) ? f - 1 : f
+    S.ed.pvk = undefined
     render()
+  },
+  // 작업대 (1안): 한 칸일 때 쓰기 ↔ 미리 보기 · 미리 보기 기기 · 미리 보기 장 넘기기 · 새 강의 칸으로
+  lwMode: (v) => {
+    S.ed.preview = !!v
+    render()
+  },
+  lwPvDev: (v) => {
+    S.lwpv = v
+    lwLive(true)
+  },
+  pvStep: (d) => {
+    S.ed.pvk = Math.max(0, Math.min((S.ed.pvShown ?? 0) + Number(d), stepsOf(S.ed.blocks).length - 1))
+    lwLive(true)
+  },
+  pvTo: (i) => {
+    S.ed.pvk = Number(i)
+    lwLive(true)
+  },
+  lwNew: () => {
+    const el = $('#lwnt')
+    el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    el?.focus({ preventScroll: true })
   },
   edAns: (v) => {
     const [i, k] = v.split('|').map(Number)
@@ -2741,6 +2932,14 @@ const ACT = {
     const e = S.ed
     try {
       const r = await POST('/api/lessons', { courseId: e.courseId, id: e.id || undefined, title: e.title, blocks: e.blocks, open: open === '1' })
+      // 작업대(PC · 태블릿): 임시 저장은 그 자리에 머물고 위 줄에 '임시 저장됨 · 시각' (휴대폰은 예전처럼 강의 정보로)
+      if (open !== '1' && lwWide()) {
+        Object.assign(e, { id: r.id, key: `${e.courseId}/${r.id}`, open: false, savedAt: Date.now() })
+        S.edDirty = false
+        toast('임시 저장했어요 · 나에게만 보여요')
+        const to = `#/lecture/${e.courseId}/${r.id}`
+        return location.hash === to ? reload() : (location.hash = to)
+      }
       S.ed = null
       toast(open === '1' ? '강을 올렸어요 · 에듀에 보여요' : '임시 저장했어요 · 나에게만 보여요')
       location.hash = open === '1' ? `#/lesson/${r.id}` : `#/lecture/${e.courseId}`
@@ -3883,9 +4082,57 @@ const bind = (e) => {
     e.target.style.height = 'auto'
     e.target.style.height = `${Math.min(160, e.target.scrollHeight)}px`
   }
+  // 강의 쓰기 작업대: 쓰는 대로 미리 보기 · 에듀 카드 · 저장 표시를 바꿔요
+  if (S.route.name === 'lecture' && (b?.startsWith('ed.') || b?.startsWith('cform.'))) lwLive()
 }
 document.addEventListener('input', bind)
 document.addEventListener('change', bind)
+// 작업대: 고치는 블록을 따라 미리 보기 장을 바꿔요 — 블록 머리의 ↑ ↓ ✕ 에 초점이 가는 것은 '고치기'가 아니라서 빼요
+document.addEventListener('focusin', (e) => {
+  const b = e.target.closest?.('.lw .lblk[data-i]')
+  if (!b || e.target.closest('.lbh') || !S.ed || S.ed.focus === Number(b.dataset.i)) return
+  S.ed.focus = Number(b.dataset.i)
+  S.ed.pvk = undefined
+  for (const x of document.querySelectorAll('.lw .lblk.on')) x.classList.remove('on')
+  b.classList.add('on')
+  lwLive(true)
+})
+// 작업대: 강 차례를 끌어서 바꿔요 (마우스 · 손가락 · 펜) — 손잡이를 누른 채 위아래로, 놓으면 저장
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest?.('[data-lgrip]')
+  const row = h?.closest('[data-lid]')
+  const list = row?.parentElement
+  if (!list?.matches('[data-lorder]') || e.button > 0) return
+  e.preventDefault()
+  h.setPointerCapture(e.pointerId)
+  row.classList.add('drag')
+  const ac = new AbortController()
+  h.addEventListener('pointermove', (ev) => {
+    const rows = [...list.querySelectorAll(':scope > [data-lid]')].filter((r) => r !== row)
+    const at = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2 })
+    if (at) at.previousElementSibling !== row && at.before(row)
+    else rows.at(-1)?.nextElementSibling !== row && rows.at(-1)?.after(row)
+  }, { signal: ac.signal })
+  const up = () => {
+    ac.abort()
+    row.classList.remove('drag')
+    lwOrder(list).catch(() => {})
+  }
+  h.addEventListener('pointerup', up, { signal: ac.signal })
+  h.addEventListener('pointercancel', up, { signal: ac.signal })
+})
+// … 손잡이에서 위 · 아래 화살표로도 옮겨요 (키보드)
+document.addEventListener('keydown', (e) => {
+  const h = e.target.closest?.('[data-lgrip]')
+  if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+  const row = h.closest('[data-lid]')
+  const sib = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling
+  if (!sib?.matches('[data-lid]')) return
+  e.preventDefault()
+  e.key === 'ArrowUp' ? sib.before(row) : sib.after(row)
+  h.focus()
+  lwOrder(row.parentElement, row.dataset.lid).catch(() => {})
+})
 document.addEventListener('keydown', (e) => {
   // '/' 꾸미기 메뉴: ↑↓ 로 고르고 Enter · Tab 으로 넣기, Esc 로 닫기
   const sl = S.slash && document.querySelector('.slash')
@@ -4032,6 +4279,7 @@ document.addEventListener('mousedown', (e) => {
 })
 document.addEventListener('scroll', (e) => {
   const el = e.target
+  if (el.classList?.contains('sdots')) return dotsMore(el)
   if (el.matches?.('[data-msum]')) { // 나: 요약 세 장을 넘기면 아래 점이 따라가요
     const at = Math.round(el.scrollLeft / Math.max(1, el.firstElementChild.offsetWidth + 10))
     el.nextElementSibling?.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === Math.min(at, el.children.length - 1)))
@@ -4057,6 +4305,8 @@ matchMedia('(min-width: 900px)').addEventListener('change', (e) => {
 })
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S.theme === 'auto' && render())
 matchMedia('(min-width: 1000px)').addEventListener('change', () => MODE === 'phone' && S.config && render()) // 태블릿을 돌리면 오른쪽 칸을 붙이거나 떼요
+matchMedia('(min-width: 700px)').addEventListener('change', () => MODE === 'phone' && S.config && S.route?.name === 'lecture' && render()) // 강의 쓰기: 700px 를 넘나들면 작업대 ↔ 휴대폰 한 칸
+addEventListener('resize', () => dotsFit(document), { passive: true }) // 화면을 돌리거나 창을 줄이면 장 고르기 점 줄의 가운데 · 끝 흐림을 다시 맞춰요
 
 // 1초마다: 공부 시간 · 집중 타이머 · 쉬는 시간 · '아직 공부 중?'
 setInterval(() => {
@@ -4151,4 +4401,4 @@ MORE.install()
 
 export const mode = () => MODE
 export { M_ROUTE, touchDev, sayErr, auditWhat }
-export { $, esc, nl, lsGet, lsSet, lsDel, LS, josa, api, POST, DEL, PUT, S, isStaff, DAYMS, W, today, dayLabel, when, until, hm, clock, AVU, MEAV, NAME, PILL, KPI, SW, SUBJ, CC, TG, TCOLOR, toast, undoToast, render, paintRes, go, reload, refreshMe, loadStudy, todaySec, night, kst, docsFoot, qCard, eduCard, postRow, meetCard, SCREENS, SHEETS, ACT, md, eduRead, eduProg, courseCard, loadSummary, pendingList, drafts, TAG_EX, GUEST_RAIL, EDU_RAIL, MICO, SKB, SKN, SKT, STATUS, ROLE, kindSeg, quietNow, ACTION, rich, shrink }
+export { $, esc, nl, lsGet, lsSet, lsDel, LS, josa, api, POST, DEL, PUT, S, isStaff, DAYMS, W, today, dayLabel, when, until, hm, hm2, clock, AVU, MEAV, NAME, PILL, KPI, SW, SUBJ, CC, TG, TCOLOR, toast, undoToast, render, paintRes, go, reload, refreshMe, loadStudy, todaySec, night, kst, docsFoot, qCard, eduCard, postRow, meetCard, SCREENS, SHEETS, ACT, md, eduRead, eduProg, courseCard, loadSummary, pendingList, drafts, TAG_EX, GUEST_RAIL, EDU_RAIL, MICO, SKB, SKN, SKT, STATUS, ROLE, kindSeg, quietNow, ACTION, rich, shrink }

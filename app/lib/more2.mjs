@@ -203,7 +203,7 @@ export function installMore2(k) {
     }
     return { on: profOn(), list: list.sort((a, b) => b.at - a.at) }
   }, 'staff')
-  const itemsOf = (b) => (Array.isArray(b.items) ? b.items : []).filter((x) => PROF_TB[x?.type] && Number.isInteger(Number(x.id))).slice(0, 100)
+  const itemsOf = (b) => (Array.isArray(b.items) ? b.items : []).filter((x) => typeof x?.type === 'string' && PROF_TB[x.type] && Number.isInteger(Number(x.id))).slice(0, 100)
   on('POST', '/api/admin/prof/pass', ({ user, body: b }) => {
     const items = itemsOf(b)
     if (!items.length) fail(400, 'empty', '넘길 것을 골라 주세요')

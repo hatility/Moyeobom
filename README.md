@@ -16,14 +16,14 @@
 ![Docker](https://img.shields.io/badge/docker-compose-E2487B)
 ![Node](https://img.shields.io/badge/node-24-3FAF6E)
 ![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-4F86F0)
-![Version](https://img.shields.io/badge/version-0.1.1-F6C344)
+![Version](https://img.shields.io/badge/version-0.2.0-F6C344)
 
 <img src="docs/screenshots/home-pc.png" width="820" alt="모여봄 첫 화면 (PC)" />
 
 </div>
 
 > [!NOTE]
-> **지금은 0.1.1 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
+> **지금은 0.2.0 개발판이에요.** 정식 서비스 전이라 운영 책임자 · 청소년 보호 담당 이름을 `.env` 에 채워야 가입이 열려요. 바뀐 것은 [CHANGELOG.md](CHANGELOG.md) 에 있어요.
 
 ## 이렇게 써요
 
@@ -50,6 +50,7 @@
 **에듀**
 - 가입 없이 누구나 읽는 강의실 · 한 장씩 넘기는 강의 · 확인 문제 · 오답 노트 · 집중 모드
 - 강의 묶음 · 강의 질문 · 강의자 신청 (운영진이 인정한 강의자만 써요)
+- 강의 쓰기 작업대: PC 는 차례 · 쓰기 · 휴대폰 미리 보기 세 칸, 태블릿은 쓰기와 미리 보기를 바꿔 가며 써요
 
 **어디서나**
 - PC(`/`)와 휴대폰 · 태블릿(`/m`) 화면을 따로 맞췄어요 · 어둡게 · 고대비 · 글자 크기
@@ -181,7 +182,7 @@ cd app
 npm install          # 글꼴 · 아이콘만 받아요 (개발용)
 npm run vendor       # → public/vendor
 npm run dev          # http://localhost:8084 (시험용 운영 책임자 · 가입 열림)
-npm test             # 서버 시험 620개
+npm test             # 서버 시험 643개
 npm run check:ui     # 브라우저 점검 15묶음 (playwright-core 가 필요해요)
 ```
 

@@ -119,7 +119,7 @@ try {
   await ph.waitForTimeout(500)
   const g = await fit(ph)
   const pi = await ph.$eval('#ytdock iframe', (el) => el.getBoundingClientRect().toJSON())
-  must(g.ok && g.top >= 0 && g.bottom <= g.vh && pi.width >= 200 && pi.height >= 200, `휴대폰: 켜면 타이머 아래 자리에 딱 맞고 화면 안 · ${Math.round(pi.width)}×${Math.round(pi.height)} (어긋남 ${g.off}px)`)
+  must(g.ok && g.top >= 0 && g.bottom <= g.vh && pi.width >= 200 && pi.height >= 200, `휴대폰: 켜면 타이머 아래 자리에 딱 맞고 화면 안 · ${Math.round(pi.width)}×${Math.round(pi.height)} (어긋남 ${g.off}px · 위 ${Math.round(g.top)} · 아래 ${Math.round(g.bottom)} / 화면 ${g.vh})`)
   const ord = await ph.evaluate(() => {
     const c = document.querySelector('.rclk').getBoundingClientRect()
     const d = document.getElementById('ytdock').getBoundingClientRect()

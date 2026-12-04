@@ -473,6 +473,46 @@ try {
   console.log(low.size ? `어둡게 대비 모자람 ${low.size}곳\n${[...low.values()].slice(0, 40).join('\n')}` : '어둡게 대비: 모자란 글자 없음')
   if (low.size) errs.push(`어둡게 대비가 모자란 글자 ${low.size}곳`)
 
+  // ── 장이 많은 강(블록 30개 = 30장) · 휴대폰 320: 장 고르기 점이 한 줄 · 칸 24px 이상 · 지금 장이 줄 가운데 · 양 끝 흐림 (12-04 — 전에는 칸 4px · 막대 0px) ──
+  const long = await owner('POST', '/api/lessons', { courseId: py.id, title: '장 서른 개', blocks: Array.from({ length: 30 }, (_, i) => ({ t: 'text', text: `${i + 1}장 설명이에요` })), open: true })
+  const lp = await open({ phone: true, who: me, w: 320, h: 640 })
+  await visit(lp, `m#/lesson/${long.id}`, '.ctrl')
+  for (let i = 0; i < 15; i++) await lp.click('.ctrl .nb.pri')
+  const dots = await lp.evaluate(() => {
+    const d = document.querySelector('.ctrl .sdots'), a = [...d.querySelectorAll('a')], on = d.querySelector('.on'), dr = d.getBoundingClientRect(), or = on.getBoundingClientRect()
+    return { k: a.indexOf(on) + 1, rows: new Set(a.map((x) => Math.round(x.getBoundingClientRect().top))).size, minW: Math.min(...a.map((x) => Math.round(x.getBoundingClientRect().width))), off: Math.round((or.left + or.right) / 2 - (dr.left + dr.right) / 2), more: d.dataset.more, h: Math.round(document.querySelector('.ctrl').getBoundingClientRect().height) }
+  })
+  must(dots.k === 16 && dots.rows === 1 && dots.minW >= 24 && Math.abs(dots.off) <= 1 && dots.more === 'lr' && dots.h <= 70, `장 서른 개 강의 점 줄이 한 줄 · 24px 이상 · 가운데가 아니에요 (${JSON.stringify(dots)})`)
+  await shot(lp, `${N()} 강의 읽기 · 장 서른 개 점 줄 (휴대폰 320)`)
+  await lp.context().close()
+  step('강의 읽기: 장이 서른 개여도 점 줄은 한 줄 · 칸 24px 이상 · 지금 장이 가운데')
+
+  // ── 키보드만으로 (12-04): 그린 뒤 덧붙인 단추도 Tab 으로 닿고 · 판 안에서 칩을 눌러도 초점이 남고 · 강의 쓰기 미리 보기 '다음'이 Enter 로 계속 넘어가요 ──
+  const kp = await open({ who: me })
+  for (const r of ['#/settings', '#/planner', '#/study']) {
+    await visit(kp, r, '#main')
+    const nokey = await kp.evaluate(() => [...document.querySelectorAll('.app :is(a, span, div, li)[data-act]:not([href]):not(.dim), .app :is(a, span, div, li)[data-sheet]:not([href])')].filter((el) => el.getClientRects().length && !el.hasAttribute('tabindex')).map((el) => el.dataset.act || el.dataset.sheet))
+    must(!nokey.length, `${r}: Tab 으로 못 닿는 단추가 있어요 (${nokey.join(' · ')})`)
+  }
+  await visit(kp, '#/settings', '#main') // '떠나기' 판의 고르는 칩(글 남기기 · 모두 지우기)으로 — 고르기만 하고 닫아요
+  await kp.click('.app [data-sheet="leave"]:visible')
+  await kp.waitForSelector('#layer .sheet [data-act="pick"]')
+  await kp.focus('#layer .sheet [data-act="pick"]')
+  const pickKey = await kp.evaluate(() => document.activeElement.dataset.v)
+  await kp.keyboard.press('Enter')
+  await kp.waitForTimeout(200)
+  must((await kp.evaluate(() => (document.activeElement.closest('#layer') ? document.activeElement.dataset.v : ''))) === pickKey, '판 안에서 칩을 Enter 로 누르면 초점이 사라져요')
+  await kp.context().close()
+  const kw = await open({ who: owner })
+  await visit(kw, '#/admin', '#main')
+  must((await kw.evaluate(() => [...document.querySelectorAll('.app :is(a, span, div, li)[data-act]:not([href]):not(.dim), .app :is(a, span, div, li)[data-sheet]:not([href])')].filter((el) => el.getClientRects().length && !el.hasAttribute('tabindex')).length)) === 0, '운영실 대시보드: Tab 으로 못 닿는 단추가 있어요')
+  await visit(kw, `#/lecture/${py.id}/${py.lessons[1].id}`, '.lw .pprev .ctrl')
+  await kw.focus('.lw .pprev .ctrl .nb.pri')
+  for (let i = 0; i < 3; i++) { await kw.keyboard.press('Enter'); await kw.waitForTimeout(120) }
+  must((await kw.textContent('.lw .pprev .tn')).trim() === '4 / 4' && (await kw.evaluate(() => document.activeElement.dataset.act)) === 'pvStep', `강의 쓰기 미리 보기: '다음'에서 Enter 세 번에 4 / 4 가 아니거나 초점이 사라져요 (${(await kw.textContent('.lw .pprev .tn')).trim()})`)
+  await kw.context().close()
+  step('키보드: 덧붙인 단추 Tab · 판 안 칩 초점 · 강의 쓰기 미리 보기 Enter')
+
   // ── 옆으로 넘침: 여섯 가지 폭 ──
   const wide = []
   const pages = ['#/edu', `#/course/${py.id}`, `#/lesson/${py.lessons[1].id}`, '#/wrongs', '#/me', '#/settings', '#/noti', `#/post/${qp}`, `#/meet/${mid}`, '#/feed', '#/write', '#/search/수행평가', '#/room/all']

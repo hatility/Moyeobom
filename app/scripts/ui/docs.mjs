@@ -121,6 +121,11 @@ try {
     if (!(await pp.$('.sfoot a.pv'))) errs.push(`${name}: 문서 링크가 없어요`)
     const pclub = await pp.$eval('.sfoot .sfh > span:last-child', clubOf)
     if (pclub[0] !== 'Team hatility 동아리 운영' || pclub[1] < 100 || pclub[2] > 24) errs.push(`${name}: 운영하는 곳 이름이 한 줄로 안 보여요 (${pclub})`)
+    // '나' 메뉴 아래 '더 보기'(.mmore): 손가락 기기의 '아이콘만 있는 링크' 규칙(fit.css)에 글자 + 아이콘도 잡혀 왼쪽에 붙던 것 (12-04) — 가로 가운데여야 해요
+    if (hash === '#/me') {
+      const off = await pp.$eval('.mmore', (el) => { const r = el.getBoundingClientRect(), p = el.parentElement.getBoundingClientRect(); return Math.round(Math.abs((r.left + r.right) / 2 - (p.left + p.right) / 2)) })
+      if (off > 8) errs.push(`휴대폰 나: 메뉴 아래 '더 보기'가 가운데에서 ${off}px 벗어나요`)
+    }
     await pp.evaluate(() => { const m = document.querySelector('#main'); m.scrollTop = m.scrollHeight })
     await pp.waitForTimeout(250)
     await shot(pp, name)

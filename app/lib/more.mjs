@@ -226,7 +226,7 @@ export function installMore(k) {
       const seen = row && !row.deleted && !row.hidden
       return {
         id: r.id, kind: KO[r.type] || '글', reason: r.reason, createdAt: r.created_at, handledAt: r.handled_at,
-        state: r.status === 'open' ? 'open' : r.result === 'hidden' ? 'hidden' : 'kept',
+        state: r.status === 'open' ? 'open' : r.result === 'hidden' ? 'hidden' : !row || row.deleted ? 'gone' : 'kept', // 지워진 것을 '그대로 두기로 했어요'로 알리던 것 (12-04)
         link: seen && r.type === 'post' ? `#/post/${r.target}` : seen && r.type === 'comment' ? `#/post/${row.post_id}` : null,
         gone: !!row?.deleted,
       }

@@ -50,7 +50,7 @@ i{font-style:normal}
 .app.adm .nav .foot{color:#9A9CA6}
 .app.adm .nav a:not(.on) .mbi .d{fill:#6B6D78}
 .rail{padding:24px 16px;background:#fff;border-left:1px solid var(--line);overflow:hidden}
-.rail h4{font-size:var(--f3);margin:0 0 8px}.rail h4+*{margin-bottom:24px}
+.rail :is(h3,h4){font-size:var(--f3);margin:0 0 8px}.rail :is(h3,h4)+*{margin-bottom:24px} /* 옆 칸 첫 제목은 h3 (제목 순서 · 12-04) */
 .rail h4.mt24{margin-top:24px}
 .brand{background:#1F1D24;color:#fff;padding:64px 52px;display:flex;flex-direction:column}
 .brand .logo{font-size:var(--d3)}.brand .logo::before{background-image:var(--flagdk);width:44px;height:44px;vertical-align:-8px}
@@ -103,7 +103,7 @@ i{font-style:normal}
 .ic{width:40px;height:40px;border-radius:var(--rc);background:var(--g);display:flex;align-items:center;justify-content:center;font-size:var(--f5);flex:none}
 .note{font-size:var(--f2);border-radius:var(--rc);padding:8px 12px;background:var(--yl);color:#7A5A00;line-height:1.5}
 .note.bl{background:var(--bls);color:#2D5FC4}.note.pk{background:var(--acs);color:#C2306A}
-.in{border:1px solid var(--line);border-radius:var(--rc);padding:8px 12px;color:#9CA3AF;font-size:var(--f3);background:#fff}
+.in{border:1px solid var(--line);border-radius:var(--rc);padding:8px 12px;color:#9CA3AF;font-size:var(--f3);background:#fff;text-overflow:ellipsis} /* 긴 안내 글 · 글자는 칸 끝에서 … 로 (12-04) */
 .in.f{color:var(--ink)}.in.on{border-color:var(--act)}
 
 .lbl2{font-size:var(--f2);font-weight:700;margin:12px 0 8px}
@@ -305,7 +305,7 @@ i{font-style:normal}
 .sroom .pad{position:relative}
 .sroom .chips{justify-content:center}
 .sroom .chip{background:transparent;border-color:#3A3943;color:#A9AAB4}
-.sroom .chip.on{background:#fff;border-color:#fff;color:var(--ink)}
+.sroom .chip.on{background:#fff;border-color:#fff;color:#1F1D24} /* 늘 어두운 공부방 — 어둡게 테마에서도 진한 글자 (12-04) */
 .bigring{width:200px;height:200px;margin:8px auto 0;border-radius:50%;background:conic-gradient(#F6C344 calc(var(--p) * 1%),#2E2D36 0);display:grid;place-items:center;position:relative}
 .bigring::before{content:'';position:absolute;inset:12px;border-radius:50%;background:#18171D}
 .bigring>div{position:relative;text-align:center;color:#fff}
@@ -370,7 +370,7 @@ i{font-style:normal}
 .app.night :is(.chip.on,.btn.dk){background:#ECECF1;border-color:#ECECF1;color:#111015}
 .app.night .seg span.on{background:#34333D;color:#fff;box-shadow:none}
 .app.night .tg.off{background:#3A3942}
-.app.night .in{color:#8D8E99}.app.night .in.f{color:var(--ink)}
+.app.night .in{color:#8D8E99}.app.night .in.f,.app.night :is(input,textarea,select).in{color:var(--ink)} /* 회색은 시안의 가짜 칸(div)만 — 진짜 입력 칸에 쓴 글자가 안내 글(--sub)보다 흐리던 것 (12-04) */
 .app.night .kind{background:#2A2932;color:#C9CAD3}
 .app.night .kind.r{background:#3A1C29;color:#FF8DB1}.app.night .kind.y{background:#33290F;color:#F6C344}.app.night .kind.b{background:#17223A;color:#8FB3FF}.app.night .kind.g{background:#14301F;color:#6FD39A}
 .app.night .note{color:#F2CF6B}.app.night .note.bl{color:#9DBBFF}.app.night .note.pk{color:#FF9DBE}
@@ -473,12 +473,16 @@ body{background:var(--bg)}
 .phone .app{border-radius:0}
 .desk .app{height:100vh;height:100dvh}
 .phone .main,.desk .main{overflow-y:auto;overscroll-behavior:contain}
+/* 키보드로 옮겨 간 초점이 아래 탭 줄(80px) · 위에 붙은 머리 줄(.ptop 94px) 밑에 숨지 않게 — 휴대폰 · 태블릿 같아요 (WCAG 2.2 2.4.11 · 12-04) */
+.phone .main{scroll-padding-bottom:96px}
+.phone .main:has(>.ptop){scroll-padding-top:104px}
 .desk .rail{overflow-y:auto}
 a[href],a[data-act],a[data-sheet],[data-act]{cursor:pointer}
 button{font:inherit;border:0;cursor:pointer}
 button.btn{appearance:none}
 input.in,textarea.in,select.in{display:block;width:100%;font:inherit;font-size:var(--f4);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
 textarea.in{resize:vertical;min-height:120px;line-height:1.6}
+textarea.in[data-bind="form.comment"]{resize:none} /* 댓글 칸은 쓰는 만큼 저절로 늘어나요(160px 까지) — 오른쪽 아래 손잡이가 점처럼 보였어요 (12-04) */
 select.in{background-image:linear-gradient(45deg,transparent 50%,#9A9CA6 50%),linear-gradient(135deg,#9A9CA6 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
 .in:focus{border-color:var(--act);box-shadow:0 0 0 3px var(--acs)}
 .in::placeholder{color:var(--sub)}
@@ -531,7 +535,7 @@ select.in{background-image:linear-gradient(45deg,transparent 50%,#9A9CA6 50%),li
 .ed .edh a{color:inherit}
 .in.mono{font-family:ui-monospace,Menlo,monospace;font-size:var(--f3);line-height:1.6}
 textarea.in.memo{display:block;width:100%;resize:vertical}
-.blk .row>a{display:inline-flex;padding:4px;color:var(--sub)}
+.blk .row>a:not(.chip){display:inline-flex;padding:4px;color:var(--sub)} /* 블록 머리 ↑ ↓ ✕ · 보기 빼기 — 확인 문제의 '정답' 칩(진한 바탕)까지 회색 글자가 돼 대비 3.07 이던 것 (12-04) */
 .lpage .key .lucide,.cm .key .lucide{width:14px;height:14px;vertical-align:-2px}
 
 /* ── 커뮤니티 느낌 (2026-11-30): 오늘 띠 · #주제 탭 · 말머리 · 목록형 · 공지 · 답글 · 주제 미리보기 · 배지 · 뼈대 ── */
@@ -652,7 +656,7 @@ textarea.in.memo{display:block;width:100%;resize:vertical}
 .mdx{white-space:normal}
 .mdx p{margin:0;white-space:pre-wrap}
 .mdx p.gap{height:.85em}
-.mdx h3{font-size:var(--f4);letter-spacing:-.3px;line-height:1.45;margin:12px 0 4px;text-wrap:balance}
+.mdx h2{font-size:var(--f4);letter-spacing:-.3px;line-height:1.45;margin:12px 0 4px;text-wrap:balance} /* 본문 소제목(## ) — 글 제목 h1 바로 아래라 h2 · 꼴은 그대로 (12-04) */
 .mdx blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--ac);background:var(--g);border-radius:0 var(--rc) var(--rc) 0;color:#4B5563}
 .mdx ul,.mdx ol{margin:4px 0;padding-left:24px}
 .mdx li{margin:2px 0}
@@ -782,8 +786,8 @@ a.popt:hover{border-color:#7B5BD6}
 .wg>h3 .sp{font-size:var(--f2);color:var(--sub);font-weight:500}
 .wg .li{padding:8px 0}
 .wg .li:last-of-type{border-bottom:0}
-.wg.rl h4{font-size:var(--f3);margin:0 0 8px}
-.wg.rl h4+*{margin-bottom:16px}
+.wg.rl :is(h3,h4){font-size:var(--f3);margin:0 0 8px}
+.wg.rl :is(h3,h4)+*{margin-bottom:16px}
 .wg.rl h4.mt24{margin-top:16px}
 .wg.rl>:last-child{margin-bottom:0}
 .qmini{display:block}
@@ -916,7 +920,7 @@ a.popt:hover{border-color:#7B5BD6}
 /* 카드 한 모양: 제목 띠 + 몸 */
 .wg{border-radius:var(--r1);padding:12px 16px;background:var(--sf)}
 .wg>h3{margin:-12px -16px 12px;padding:0 16px;min-height:52px;border-bottom:1px solid var(--ln2);font-size:var(--f4)}
-.wg.rl>h4:first-child{display:flex;align-items:center;margin:-12px -16px 12px;padding:0 16px;min-height:52px;border-bottom:1px solid var(--ln2);font-size:var(--f4)}
+.wg.rl>:is(h3,h4):first-child{display:flex;align-items:center;margin:-12px -16px 12px;padding:0 16px;min-height:52px;border-bottom:1px solid var(--ln2);font-size:var(--f4)}
 /* 글줄: PC 는 말머리 · 제목 | 주제 · 글쓴이 · 시간 · 조회 칸을 맞춰요 */
 .c-au{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .row2 .l2 .c-au .orgb,.row2 .l2 .c-au .gstb{margin-left:0}
@@ -1380,7 +1384,7 @@ a.emi:hover{background:color-mix(in srgb,var(--g) 70%,var(--line))}
 .echd .er span{display:inline-flex;align-items:center;gap:4px}
 .echd .er .lc{width:16px;height:16px}
 .ecur{margin-top:12px;padding:16px 16px}
-.ecur h3,.eint h3,.etoc h3{font-size:var(--f4);margin:0 0 8px}
+.ecur :is(h2,h3),.eint h3,.etoc h3{font-size:var(--f4);margin:0 0 8px}
 .ecur>a{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .ecur>.row+a,.ecur>a:first-child{border-top:0}
 .ecur .no{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:var(--f3);font-weight:700;background:var(--g);flex:none;font-variant-numeric:tabular-nums}
@@ -1419,11 +1423,24 @@ a.emi:hover{background:color-mix(in srgb,var(--g) 70%,var(--line))}
 .slide .key{margin:0;font-size:var(--f5);padding:12px 16px}
 .slide .ed,.slide .quiz2{margin:0}
 .ctrl{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
-.sdots{display:flex;gap:8px;flex:1;justify-content:center;flex-wrap:wrap}
-.sdots a{width:26px;height:6px;border-radius:4px;background:var(--line)}
-.phone .sdots a{width:14px}
-.sdots a.on{background:var(--cc)}
-.sdots a.done{background:color-mix(in srgb,var(--cc) 45%,var(--sf,#fff))}
+/* 슬라이드 점: a 는 누르는 자리만(PC 34×24 · 손가락 40×40 — fit.css 바닥값), 보이는 막대(26×6 · 휴대폰 14×6)는 ::before 로 가운데에.
+   a 자체에 색을 칠하면 바닥값 때문에 막대가 네모(PC 26×24 · 손가락 40×40)로 커져요.
+   장이 많으면(한 강 30장까지) 칸이 함께 좁아지되 24px(WCAG 2.5.8) 아래로는 안 줄고, 그래도 넘치면 줄을 바꾸지 않고 옆으로 미는 줄이 돼요 —
+   바닥이 없으면 30장짜리 강이 320 폭에서 4px 칸(막대 0px)이 됐어요. 지금 장을 가운데에 두고 더 있는 쪽 끝을 흐리게 하는 것은 app.js dotsFit (12-04).
+   가운데 두기는 첫 · 끝 칸의 auto 여백으로 — justify-content:center 는 넘칠 때 왼쪽 끝이 잘려 밀어도 안 나와요 */
+.sdots{display:flex;flex:1;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.sdots::-webkit-scrollbar{display:none}
+.sdots[data-more*=l]{--fl:20px}
+.sdots[data-more*=r]{--fr:20px}
+.sdots a{position:relative;flex:1 0 24px;max-width:34px;min-width:0!important;height:24px}
+.sdots a:focus-visible{outline-offset:-2px} /* 미는 줄은 밖으로 나간 테두리를 잘라요 → 칸 안쪽에 */
+.sdots a:first-child{margin-left:auto}
+.sdots a:last-child{margin-right:auto}
+.sdots a::before{content:'';position:absolute;top:50%;left:50%;width:min(26px,calc(100% - 4px));height:6px;border-radius:4px;transform:translate(-50%,-50%);background:var(--line)}
+.phone .sdots a::before{width:min(14px,calc(100% - 4px))}
+.sdots a.on::before{background:var(--cc)}
+.sdots a.done::before{background:color-mix(in srgb,var(--cc) 45%,var(--sf,#fff))}
+@media (pointer:coarse){.sdots a{max-width:40px}}
 .nb{height:42px;padding:0 12px;border-radius:var(--rc);display:flex;align-items:center;gap:4px;font-weight:700;background:var(--g);white-space:nowrap;flex:none}
 .nb .lc{width:20px;height:20px}
 .nb.pri{background:var(--ink);color:var(--bg)}
@@ -1807,3 +1824,212 @@ body.fs-s .row2 .ttl{font-size:13.5px}
 .refl2 .rin .btn{flex:none;min-height:44px;padding:0 16px}
 .refl2 .rlist{margin-top:12px}
 .refl2 .rli{min-height:40px}
+
+/* ═══════════ 강의 쓰기 작업대 (1안 · 12-04 '강의자 화면은 1번 안으로 통일') ═══════════
+   PC 1200px~ 세 칸(차례 | 쓰기 | 읽는 사람 화면) · 1000~1199px(PC · 태블릿 가로) 두 칸, 차례는 서랍 · 700~999px 한 칸, 쓰기 ↔ 미리 보기 · 700px 아래(휴대폰)는 예전 한 칸 그대로.
+   내려가는 것은 본문(.main) 하나: 머리 줄과 양옆 칸은 붙어 있고(sticky) 쓰기 칸만 내려가요 — 블록을 더하거나 옮겨 다시 그려도 쓰던 자리가 그대로예요.
+   이름은 모두 .lw(작업대) · .s-ltoc(차례 서랍) 안에서만 써요 */
+.lw{min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.main:has(>.lw){scroll-padding-top:80px}
+.lwh{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:8px;height:64px;padding:0 20px 0 12px;background:var(--sf);border-bottom:1px solid var(--line);flex:none;min-width:0}
+.lw :is(.lwh,.lbh) .ib{width:40px;height:40px;display:grid;place-items:center;border-radius:var(--rc);color:var(--ink);flex:none}
+.lw :is(.lwh,.lbh) .ib:hover{background:var(--g)}
+.lwtt{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.lwtt small{font-size:var(--f2);color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lwtt h1{font-size:var(--f4);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lwh .saved{flex:0 1 auto;min-width:0;font-size:var(--f2);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lwh .saved .lc{width:14px;height:14px;color:var(--gr);vertical-align:-2px;margin-right:4px}
+.lwdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:6px;vertical-align:1px}
+.lwh .btn{flex:none}
+.lwh .seg{flex:none}
+/* 바꾸기 단추(쓰기 · 미리 보기 / 휴대폰 · PC): 칸은 같은 폭, 가장 긴 글자에 맞춰요 — flex:1 이면 손가락 기기의 min-width:40px 때문에 글자보다 좁아져 '미리 보기'가 칸 끝에 닿았어요 · 글자는 40px 칸 가운데 */
+.lw .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.lw .seg>a{display:flex;align-items:center;justify-content:center;padding:4px 12px;font-size:var(--f2);white-space:nowrap}
+.lwtocb,.lwseg{display:none!important}
+.lwb{flex:1;display:grid;grid-template-columns:288px minmax(0,1fr) 440px;align-items:start}
+.lw.p-list .lwb{grid-template-columns:minmax(0,1fr)}
+.lwb>.ztoc,.lwb>.pprev{position:sticky;top:64px;height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain}
+.lwb>.ztoc{background:var(--sf);border-right:1px solid var(--line);padding:20px 16px 24px}
+.lw .zed{padding:28px 32px 120px;min-width:0;container-type:inline-size}
+.lw .zed>.wrap{max-width:720px;margin:0 auto}
+.lw .pprev{background:var(--sf);border-left:1px solid var(--line);padding:16px 20px 24px;display:flex;flex-direction:column;align-items:center;min-width:0}
+
+/* 차례 칸 (PC 왼쪽 · 좁으면 서랍) */
+:is(.lw,.s-ltoc) .cinfo{padding:4px 4px 16px;border-bottom:1px solid var(--line)}
+:is(.lw,.s-ltoc) .sj{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:8px;font-size:var(--f2);font-weight:700;color:color-mix(in srgb,var(--cc) 72%,#000);background:color-mix(in srgb,var(--cc) 12%,var(--sf))}
+:is(.lw,.s-ltoc) .sj .lc{width:14px;height:14px}
+:is(.lw,.s-ltoc) .cinfo .h3{display:block;margin-top:8px;font-size:var(--f4);line-height:1.35;overflow-wrap:anywhere}
+:is(.lw,.s-ltoc) .pg2{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--f2);color:var(--sub)}
+:is(.lw,.s-ltoc) .pg2 .bar2{flex:1;height:6px;border-radius:4px;background:var(--g);overflow:hidden}
+:is(.lw,.s-ltoc) .pg2 .bar2 i{display:block;height:100%;background:var(--cc);border-radius:4px}
+:is(.lw,.s-ltoc) .lcur{margin-top:4px}
+:is(.lw,.s-ltoc) .lrow{display:flex;align-items:center;margin:0 -8px;border-radius:var(--rc)}
+:is(.lw,.s-ltoc) .lrow>a:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border-radius:var(--rc);color:var(--ink)}
+:is(.lw,.s-ltoc) .lrow:hover{background:var(--g)}
+:is(.lw,.s-ltoc) .lrow.now{background:var(--acs)}
+:is(.lw,.s-ltoc) .lrow .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--f2);font-weight:700;background:var(--g);flex:none;font-variant-numeric:tabular-nums}
+:is(.lw,.s-ltoc) .lrow.now .no{background:var(--ink);color:var(--bg)}
+:is(.lw,.s-ltoc) .lrow.done .no,.lw .ctable .done .no{background:#2F9A5E;color:#fff}
+:is(.lw,.s-ltoc) :is(.lrow,.ctable) .no .lc{width:14px;height:14px}
+:is(.lw,.s-ltoc) .lrow .t{flex:1;min-width:0;font-size:var(--f3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(.lw,.s-ltoc) .lrow.now .t{font-weight:700}
+:is(.lw,.s-ltoc) .st{font-size:var(--f1);font-weight:700;padding:1px 8px;border-radius:8px;white-space:nowrap;background:var(--g);color:#4B5160;flex:none}
+:is(.lw,.s-ltoc) .st.ok{background:var(--grs);color:#1E7A48}
+:is(.lw,.s-ltoc) .st.hid{background:var(--acs);color:var(--act)}
+/* 차례 손잡이: 끌어서(마우스 · 손가락) 또는 위 · 아래 화살표로 — 끄는 동안 화면이 같이 밀리지 않게 touch-action:none */
+:is(.lw,.s-ltoc) .gr{width:28px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--sub);flex:none;cursor:grab;touch-action:none;opacity:.6}
+:is(.lw,.s-ltoc) .gr:hover,:is(.lw,.s-ltoc) .gr:focus-visible{opacity:1;background:var(--g)}
+:is(.lw,.s-ltoc) .gr .lc{width:16px;height:16px}
+:is(.lw,.s-ltoc) .drag{position:relative;z-index:2;background:var(--sf);box-shadow:0 6px 24px rgba(31,29,36,.16);cursor:grabbing}
+:is(.lw,.s-ltoc) .drag .gr{cursor:grabbing;opacity:1}
+:is(.lw,.s-ltoc) .toolk{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+:is(.lw,.s-ltoc) .toolk>a{display:flex;align-items:center;gap:8px;padding:8px 4px;border-radius:var(--rc);font-size:var(--f3);font-weight:600;color:var(--ink)}
+:is(.lw,.s-ltoc) .toolk>a:hover{background:var(--g)}
+:is(.lw,.s-ltoc) .toolk>a.on{background:var(--acs)}
+:is(.lw,.s-ltoc) .toolk>a .lc{color:var(--sub);width:18px;height:18px}
+:is(.lw,.s-ltoc) .dellnk{display:inline-flex;align-items:center;margin-top:12px;padding:4px;font-size:var(--f2);color:var(--act)}
+:is(.lw,.s-ltoc) .btn.gh.wide{gap:4px}
+/* 서랍: 왼쪽에서 나오는 차례 (PC 1200px 아래 · 태블릿) — .desk .sheet · .phone #layer .sheet(가운데 상자)보다 셈값을 높게 */
+:is(.phone,.desk) #layer .sheet.s-ltoc{left:0;right:auto;top:0;bottom:0;transform:none;width:min(320px,calc(100vw - 56px));height:100%;max-height:none;border-radius:0 var(--r2) var(--r2) 0;padding:0;box-shadow:8px 0 30px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;background:var(--sf)}
+#layer .sheet.s-ltoc .grab{display:none}
+.s-ltoc .ztoc{padding:20px 16px 24px}
+.s-ltoc .cinfo{padding-right:40px}
+
+/* 쓰기 칸 */
+.lw .etitle{font-size:var(--f2);font-weight:700;color:var(--sub)}
+.lw .tin{display:block;width:100%;margin-top:8px;font:700 var(--f5)/1.3 'IBM Plex Sans KR',system-ui,sans-serif;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;padding:8px 0;color:var(--ink);outline:0}
+.lw .tin:focus{border-bottom-color:var(--act)}
+.lw .tin::placeholder{color:var(--sub);font-weight:500}
+.lw .sdiv{display:flex;align-items:center;gap:8px;margin:24px 0 8px;font-size:var(--f2);font-weight:700;color:var(--sub)}
+.lw .sdiv::after{content:'';flex:1;height:1px;background:var(--line)}
+.lw .sdiv em{font-style:normal;font-weight:500}
+.lw .lblk{background:var(--sf);border:1px solid var(--line);border-radius:var(--r1);padding:12px 16px 16px;margin-top:8px}
+.lw .lblk.on{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent)}
+.lw .lbh{display:flex;align-items:center;gap:4px;margin:-4px -8px 8px 0}
+.lw .lbh .ib{width:36px;height:36px;color:var(--sub)}
+.lw .ib[aria-disabled="true"]{opacity:.3;pointer-events:none}
+.lw .bt{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:8px;font-size:var(--f2);font-weight:700;color:var(--bc);background:color-mix(in srgb,var(--bc) 10%,var(--sf))}
+.lw .bt .lc{width:14px;height:14px}
+.lw .lblk textarea.in{min-height:96px}
+.lw .lblk .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(var(--f3),14px)}
+.lw .addb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding:12px 16px;border:1.5px dashed color-mix(in srgb,var(--sub) 40%,transparent);border-radius:var(--r1)}
+.lw .addb .xs{margin-right:4px}
+.lw .addb .chip{margin:0;background:var(--sf)}
+.lw .zno{margin-top:16px;font-size:var(--f2);color:var(--sub);line-height:1.6}
+
+/* 읽는 사람 화면 (미리 보기): 읽는 쪽과 같은 무대(.lpad .stagec)를 휴대폰 틀 · PC 칸에 — PC 에서 열어도 휴대폰 틀 안은 휴대폰 꼴로 */
+.lw .pvh{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:12px;min-height:32px}
+.lw .pvh b{font-size:var(--f3)}
+.lw .pvh .seg{width:auto;flex:none}
+.lw .pvph{width:min(376px,100%);height:min(680px,calc(100dvh - 184px));min-height:420px;border-radius:40px;background:#1F2023;padding:8px;flex:none;box-shadow:0 12px 40px rgba(31,29,36,.18),0 0 0 1px var(--line)}
+.lw .pvph .scr{width:100%;height:100%;border-radius:32px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.lw .pvph .sbar{height:28px;flex:none}
+.lw .pvph .lpad{flex:1;min-height:0;display:flex;padding:0 8px 8px}
+.lw .pvph .lpad .stagec{flex:1;min-height:0}
+.lw .pvph .slide{padding:20px 16px;justify-content:flex-start;overflow-y:auto}
+.lw .pvph .slide p,.lw .pvph .slide .key{font-size:var(--f4)}
+.lw .pvph .sdots a::before{width:min(14px,calc(100% - 4px))}
+.lw .pvph .nb span{display:none}
+.lw .pvpc{width:100%}
+.lw .pvpc .lpad .stagec{min-height:min(520px,calc(100dvh - 200px))}
+.lw .pvpc .slide{padding:24px 28px;justify-content:flex-start}
+.lw .pvpc .slide p,.lw .pvpc .slide .key{font-size:var(--f5)}
+.lw .slide .st0 .pvt{display:block;font-size:var(--d2);font-weight:700;letter-spacing:-.7px;line-height:1.25;margin-top:4px;text-wrap:balance;overflow-wrap:anywhere}
+.lw .pvph .slide .st0 .pvt{font-size:var(--f5)}
+.lw .pvhint{margin-top:12px;font-size:var(--f2);color:var(--sub);text-align:center;text-wrap:balance}
+.lw .pvhint b{color:var(--ink)}
+/* 에듀에서 보이는 모습: 진짜 에듀 카드(.ecard) — 미리 보기라 inert(누르거나 Tab 으로 가지 않아요) */
+.lw .lwcard{width:100%;max-width:340px}
+
+/* 강의 정보 쪽 */
+.lw .secth{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:28px 0 0}
+.lw .secth:first-child{margin-top:0}
+.lw .secth .h3{font-size:var(--f4)}
+.lw .cform2{background:var(--sf);border:1px solid var(--line);border-radius:var(--r1);padding:20px 24px 24px}
+.lw .cform2 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px}
+.lw .cform2 .lbl2:first-child{margin-top:0}
+.lw :is(.cform2,.formcard) .chips{gap:8px;margin:0}
+.lw :is(.cform2,.formcard) .chip{margin:0}
+.lw .ctable{background:var(--sf);border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;margin-top:16px}
+.lw .ctable .hd,.lw .ctable .rw{display:grid;grid-template-columns:44px minmax(0,1fr) 88px 72px 56px 96px 40px;align-items:center;gap:8px;padding:0 12px}
+.lw .ctable .hd{height:40px;font-size:var(--f2);font-weight:700;color:var(--sub);background:var(--bg);border-bottom:1px solid var(--line)}
+.lw .ctable .rw{min-height:56px;border-bottom:1px solid var(--line);font-size:var(--f3)}
+.lw .ctable .rw:last-child{border-bottom:0}
+.lw .ctable .rw:hover{background:var(--bg)}
+.lw .ctable .rw .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);min-height:40px;display:flex;align-items:center}
+.lw .ctable .rw .tn{color:var(--sub)}
+.lw .ctable .no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:var(--f2);font-weight:700;background:var(--g);font-variant-numeric:tabular-nums}
+.lw .ctable .gr{justify-self:center}
+.lw .wait{color:var(--act);font-weight:700;font-size:var(--f2);white-space:nowrap}
+.lw .lwempty{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:20px 24px;border:1.5px dashed color-mix(in srgb,var(--sub) 40%,transparent);border-radius:var(--r1)}
+.lw .lwempty .btn{margin-left:auto}
+/* 쓰기 칸이 좁으면(1200~1439px · 두 칸) 표는 '답 기다림' 칸을 빼고 좁은 꼴로 */
+@container (max-width:599px){
+  .lw .ctable .hd,.lw .ctable .rw{grid-template-columns:32px minmax(0,1fr) 72px 48px 40px 40px;padding:0 8px}
+  .lw .ctable .hid{display:none}
+  .lw .cform2{padding:16px 16px 20px}
+  .lw .cform2 .grid2{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 내 강의 목록 */
+.lw .listpad{padding:28px 32px 120px}
+.lw .listpad>.wrap{max-width:1180px;margin:0 auto}
+.lw .lgrid2{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.lw .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.lw .zhd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.lw .zhd .h2{font-size:var(--f5)}
+.lw .zcard{display:flex;flex-direction:column;background:var(--sf);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;min-height:228px;color:var(--ink)}
+.lw .zcard:hover{border-color:color-mix(in srgb,var(--sub) 35%,var(--line));box-shadow:0 6px 24px rgba(31,29,36,.06)}
+.lw .zcard:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.lw .zcard .cv{height:88px;background:color-mix(in srgb,var(--cc) 14%,var(--sf));display:flex;align-items:flex-start;justify-content:space-between;padding:12px 14px}
+.lw .zcard .cv>.lc{width:32px;height:32px;color:color-mix(in srgb,var(--cc) 70%,#000);opacity:.85;align-self:flex-end}
+.lw .zcard .cv .sj{background:var(--sf)}
+.lw .zcard .cb{flex:1;display:flex;flex-direction:column;padding:12px 14px 14px}
+.lw .zcard .cb b{font-size:var(--f4);line-height:1.35;overflow-wrap:anywhere}
+.lw .zcard .cb .xs{margin-top:4px}
+.lw .zcard .cb .pg2{margin-top:auto;padding-top:12px}
+.lw .zcard.new{align-items:center;justify-content:center;gap:8px;border:1.5px dashed color-mix(in srgb,var(--sub) 40%,transparent);background:none;font-weight:700}
+.lw .zcard.new .lc{width:28px;height:28px}
+.lw .zcard.new.on{border-color:var(--ac);background:var(--acs)}
+.lw .formcard{background:var(--sf);border:1px solid var(--line);border-radius:var(--r2);padding:20px 20px 24px;position:sticky;top:88px}
+.lw .formcard .h3{font-size:var(--f4)}
+
+/* PC 1200~1439px: 양옆 칸을 조금 좁혀 쓰기 칸을 넓게 (휴대폰 틀 376px 는 그대로 들어가요) */
+@media (max-width:1439px){
+  .lwb{grid-template-columns:248px minmax(0,1fr) 416px}
+}
+/* 1000~1199px (PC · 태블릿 가로): 쓰기 | 읽는 사람 화면 — 차례는 머리 줄 단추로 여는 서랍 */
+@media (max-width:1199px){
+  .lwb{grid-template-columns:minmax(0,1fr) 400px}
+  .lwb>.ztoc{display:none}
+  .lwtocb{display:grid!important}
+  .lw .lgrid2{grid-template-columns:minmax(0,1fr) 340px}
+  .lw .listpad{padding:24px 24px 120px}
+}
+/* 700~999px (태블릿 세로 · 좁은 PC 창): 한 칸 — 쓰기 ↔ 미리 보기를 머리 줄에서 바꿔요 · 강의 정보 쪽은 에듀 카드 없이 */
+@media (max-width:999px){
+  .lwb{grid-template-columns:minmax(0,1fr)}
+  .lw .zed{padding:24px 24px 120px}
+  .lw .lwseg{display:grid!important}
+  .lw.p-lesson:not(.pv) .pprev,.lw.p-course .pprev{display:none}
+  .lw.pv .zed{display:none}
+  .lw.pv .pprev{position:static;height:auto;border:0;background:none;padding:24px 24px 48px}
+  .lw.pv .pvph{height:min(760px,calc(100dvh - 200px))}
+  .lw.pv .pvh{max-width:456px}
+  .lw.pv .pprev:has(.pvpc) .pvh,.lw.pv .pvpc{max-width:720px}
+  .lw .lgrid2{grid-template-columns:minmax(0,1fr)}
+  .lw .formcard{position:static}
+}
+
+/* 밤 모드: 흰 바탕 · 진한 글자로 정해 둔 것만 바꿔요 (나머지는 --sf · --g · --line 을 따라가요) */
+.app.night :is(.lw,.s-ltoc) .sj{color:color-mix(in srgb,var(--cc) 55%,#fff)}
+.app.night :is(.lw,.s-ltoc) .st{color:#C9CAD3}
+.app.night :is(.lw,.s-ltoc) .st.ok{color:#7FD3A2}
+.app.night .lw .bt{color:color-mix(in srgb,var(--bc) 45%,#fff)}
+.app.night .lw .zcard .cv>.lc{color:color-mix(in srgb,var(--cc) 60%,#fff)}
+.app.night :is(.lw,.s-ltoc) .drag{box-shadow:0 6px 24px rgba(0,0,0,.5)}
+/* 위로 가기 단추: 작업대에서는 쓰기 칸 오른쪽 아래 — 읽는 사람 화면(휴대폰 틀 '다음' 단추) 위를 덮지 않게 */
+body .app:has(.lw:not(.p-list)) .totop{right:464px;bottom:24px}
+@media (max-width:1439px){body .app:has(.lw:not(.p-list)) .totop{right:440px}}
+@media (max-width:1199px){body .app:has(.lw:not(.p-list)) .totop{right:424px}}
+@media (max-width:999px){body .app:has(.lw:not(.p-list)) .totop{right:24px}}

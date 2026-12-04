@@ -29,7 +29,7 @@
 .mcal .calb>span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:38px;border-radius:8px;font-size:var(--f2)}
 .mcal .calb>span.now{box-shadow:inset 0 0 0 2px var(--ink)}
 .mcal .calb>span.has{background:var(--acs)}
-.mcal .calb>span i{font-style:normal;font-size:var(--f1);font-weight:700;color:var(--act)}
+.mcal .calb>span i,.wk7 i{font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#C2306A;color:#fff;font-size:11px;font-weight:700;line-height:16px;text-align:center} /* 날짜 아래 개수는 작은 알약으로 — 글자만 있을 때 '6' 아래 '1' 이 '61' 처럼 읽혔어요 (12-04) */
 /* 빈 화면: 화면마다 다른 색 */
 .empty[data-tone=pk] .circ{background:var(--acs);color:var(--act)}
 .empty[data-tone=bl] .circ{background:var(--bls);color:#2E62C9}
@@ -70,7 +70,7 @@ body.norail.desk #main{grid-column-end:-1}
 .wkbig{font-size:var(--d3);letter-spacing:-1.5px;line-height:1.1}
 .wkbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;margin-top:16px;align-items:end}
 .wkbars span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
-.wkbars em{font-style:normal;font-size:var(--f1);color:var(--sub);white-space:nowrap}
+.wkbars em{font-style:normal;font-size:var(--f1);color:var(--sub);white-space:nowrap} /* 막대 위 시간은 2:30 꼴 — '2시간 30분'은 휴대폰 칸(36px)을 넘어 옆 막대 글자와 겹쳤어요 (12-04) · 화면 읽기는 위 role="img" 이름에 '월 2시간 30분'으로 */
 .wkbars i{display:block;width:100%;max-width:36px;border-radius:8px 8px 4px 4px;background:var(--ink);margin-top:4px}
 .wkbars b{font-size:var(--f2);font-weight:600;color:var(--sub);margin-top:4px}
 .docp .lead{margin-bottom:12px}
@@ -96,7 +96,8 @@ body.norail.desk #main{grid-column-end:-1}
 .ttg>b{text-align:center;font-size:var(--f2);padding:4px 0;border-radius:8px}
 .ttg>b.now{background:var(--ink);color:var(--bg)}
 .ttg>span{text-align:center;font-size:var(--f2);color:var(--sub)}
-.ttg .in{height:40px;padding:0 4px;text-align:center;font-size:var(--f2);border-left:4px solid var(--c)}
+.ttg .in{height:40px;padding:0 4px;text-align:center;font-size:var(--f2);box-shadow:inset 4px 0 0 var(--c)} /* 과목 색은 안쪽 띠로 — 왼쪽 굵은 테두리였을 때 빈 칸(--c:transparent)은 테두리가 끊겨 보였어요 (12-04) */
+.ttg .in:focus-within{box-shadow:inset 4px 0 0 var(--c),0 0 0 3px var(--acs)}
 .ttg .in.now{background:var(--g)}
 .tk2{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
 .desk .tk2{grid-template-columns:1.3fr 1fr;align-items:start}
@@ -114,6 +115,7 @@ body.norail.desk #main{grid-column-end:-1}
 .phone .vrow .vw{flex-basis:100%}
 .bigt{display:flex;flex-direction:column;align-items:center;gap:16px;min-height:70vh;justify-content:center;border-radius:var(--r2);background:#18171D;color:#fff;padding:32px 16px}
 .bigt>.lnk{align-self:flex-start;color:#D4D5DB}
+.phone .bigt{margin:12px 16px 16px} /* 휴대폰 · 태블릿: 바깥 칸(.pad)이 곧 어두운 판이라 둥근 모서리가 화면 끝에 붙었어요 — 다른 카드처럼 안으로 (12-04) */
 .bigc{display:flex;flex-direction:column;align-items:center;gap:8px}
 .bigc .xs{color:#B9BAC4}
 .bigc b{font-size:clamp(56px,16vw,150px);letter-spacing:-3px;line-height:1}
@@ -274,7 +276,6 @@ body.norail.desk #main{grid-column-end:-1}
 .wk7 span.now{box-shadow:inset 0 0 0 2px var(--ink)}
 .wk7 span.has{background:var(--acs)}
 .wk7 em{font-style:normal;color:var(--sub);font-size:var(--f1)}
-.wk7 i{font-style:normal;font-size:var(--f1);font-weight:700;color:var(--act)}
 /* 시간표 과목 단추 · 타이머 */
 .ttp{align-items:center}
 .tthint{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px}

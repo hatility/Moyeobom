@@ -16,7 +16,7 @@ const MBI = {
  lightbulb:'<path d="M9.5 17h5M10.5 20h3"/><path d="M12 4a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/><circle class="d" cx="12" cy="9.3" r="1.4"/>',
  'heart-handshake':'<circle cx="9.5" cy="12" r="5"/><circle cx="14.5" cy="12" r="5"/><circle class="d" cx="12" cy="12" r="1.6"/>',
  eye:'<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle class="d" cx="12" cy="12" r="2.3"/>',
- check:'<path d="m5.5 12.5 4 4 9-9"/>', 'chevron-right':'<path d="m9 5 7 7-7 7"/>', plus:'<path d="M12 6v12M6 12h12"/>'
+ check:'<path d="m5.5 12.5 4 4 9-9"/>', 'chevron-right':'<path d="m9 5 7 7-7 7"/>', 'chevron-left':'<path d="m15 5-7 7 7 7"/>', plus:'<path d="M12 6v12M6 12h12"/>'
 };
 const SVG = b => `<svg class="lc mbi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
 const ic = n => `<i data-lucide="${n}" class="lc"></i>`;

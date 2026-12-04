@@ -1,7 +1,7 @@
 // 모여봄 0.1.0 — 일곱째 묶음에서 더한 쪽 · 판 · 동작 (more.js 가 불러서 MORE 에 합쳐요)
 // 안전: 사람이 쓴 글은 모두 esc() 를 거쳐 넣어요.
 /* global ic, qrSvg */
-import { sayErr, esc, lsGet, lsSet, lsDel, LS, api, POST, DEL, PUT, S, isStaff, W, today, dayLabel, when, until, hm, clock, AVU, NAME, PILL, KPI, SUBJ, toast, render, reload, refreshMe, loadStudy, todaySec, postRow, ACT, SCREENS as APP, mode, rich, M_ROUTE, touchDev } from './app.js'
+import { sayErr, esc, lsGet, lsSet, lsDel, LS, api, POST, DEL, PUT, S, isStaff, W, today, dayLabel, when, until, hm, hm2, clock, AVU, NAME, PILL, KPI, SUBJ, toast, render, reload, refreshMe, loadStudy, todaySec, postRow, ACT, SCREENS as APP, mode, rich, M_ROUTE, touchDev } from './app.js'
 import { MORE3 } from './more3.js'
 import { OPS } from './ops.js' // 운영실 실시간 현황 · 위험 신호 · 비상 스위치 (2026-12-02)
 import { QPACK, DOCS2, NOTICE_TPL, HIDE_STD, TOPIC_HINT, BOARD_EX, SAY, CASES, GUIDE_PROF, TOPIC_SAY } from './words2.js'
@@ -68,8 +68,8 @@ const SCREENS = {
     const max = Math.max(60, ...days.map((d) => d.mins))
     return { html: `<div class="pad">${top('주간 리포트', '#/me', `${LOCK()}<a class="btn sm gh" data-act="print">${ic('printer')} 인쇄</a>`)}
       <section class="card wkhero"><span class="xs tn">${md2(w.from)} ~ ${md2(w.to)}</span><b class="wkbig tn">${hm(w.studyMins)}</b><span class="s">지난 7일 동안 ${w.studyDays}일 공부했어요${w.best ? ` · 가장 길게 한 날은 ${dayLabel(w.best.day)} ${hm(w.best.mins)}` : ''}</span>
-        ${days.length ? `<div class="wkbars" role="img" aria-label="${esc(days.map((d) => `${wdOf(d.day)} ${hm(d.mins)}`).join(', '))}">${days.map((d) => `<span><em class="tn">${d.mins ? hm(d.mins) : ''}</em><i style="height:${d.mins ? Math.max(4, (d.mins / max) * 100).toFixed(1) : 0}%"></i><b>${wdOf(d.day)}</b></span>`).join('')}</div>` : ''}</section>
-      ${w.prevMins != null ? `<section class="card mt12 wkcmp"><div class="lbl2" style="margin-top:0">그 앞 7일과 견줘 보기</div>${[['이번 7일', w.studyMins, 'var(--ink)'], ['그 앞 7일', w.prevMins, '#9A9CA6']].map(([l, v, c]) => `<div><span class="xs">${l}</span><span class="b"><i style="width:${((v / Math.max(1, w.studyMins, w.prevMins)) * 100).toFixed(1)}%;background:${c}"></i></span><em class="tn">${hm(v)}</em></div>`).join('')}<p class="xs mt8">${w.studyMins >= w.prevMins ? `그 앞 주보다 ${hm(w.studyMins - w.prevMins)} 더 했어요` : `그 앞 주보다 ${hm(w.prevMins - w.studyMins)} 덜 했어요 · 그런 주도 있어요`}</p></section>` : ''}
+        ${days.length ? `<div class="wkbars" role="img" aria-label="${esc(days.map((d) => `${wdOf(d.day)} ${hm(d.mins)}`).join(', '))}">${days.map((d) => `<span><em class="tn">${d.mins ? hm2(d.mins) : ''}</em><i style="height:${d.mins ? Math.max(4, (d.mins / max) * 100).toFixed(1) : 0}%"></i><b>${wdOf(d.day)}</b></span>`).join('')}</div>` : ''}</section>
+      ${w.prevMins != null ? `<section class="card mt12 wkcmp"><div class="lbl2" style="margin-top:0">그 앞 7일과 견줘 보기</div>${[['이번 7일', w.studyMins, 'var(--ink)'], ['그 앞 7일', w.prevMins, '#9A9CA6']].map(([l, v, c]) => `<div><span class="xs">${l}</span><span class="b"><i style="width:${((v / Math.max(1, w.studyMins, w.prevMins)) * 100).toFixed(1)}%;background:${c}"></i></span><em class="tn">${hm(v)}</em></div>`).join('')}<p class="xs mt8">${w.studyMins === w.prevMins ? '그 앞 주와 같아요' : w.studyMins > w.prevMins ? `그 앞 주보다 ${hm(w.studyMins - w.prevMins)} 더 했어요` : `그 앞 주보다 ${hm(w.prevMins - w.studyMins)} 덜 했어요 · 그런 주도 있어요`}</p></section>` : ''}
       <div class="kgrid2">${KPI('끝낸 할 일', `${w.todos}개`)}${KPI('쓴 글', `${w.posts}개`)}${KPI('단 댓글', `${w.comments}개`)}${KPI('오늘의 질문 답', `${w.answers}번`)}${KPI('하루 끝 회고', `${w.reflections}번`)}${KPI('도움 된 답으로 뽑힘', `${w.accepted}번`)}</div>
       <p class="xs mt12">다른 사람과 견주지 않아요. 지난주의 나하고만 견줘 봐요 · <a class="lnk" href="#/stats">과목별 통계</a> · <a class="lnk" href="#/month">한 달 돌아보기</a></p></div>` }
   } },
@@ -288,7 +288,7 @@ const SHEETS = {
     if (!n) return ''
     return `<b class="h2">공지 고치기</b><div class="lbl2">제목</div><input class="in" data-bind="ned.title" value="${esc(n.title || '')}" maxlength="30" aria-label="제목"><div class="lbl2">한 줄</div><input class="in" data-bind="ned.text" value="${esc(n.text || '')}" maxlength="120" aria-label="한 줄"><div class="lbl2">자세한 내용 (마크다운)</div><textarea class="in" rows="6" data-bind="ned.body" maxlength="2000" aria-label="자세한 내용">${esc(n.body || '')}</textarea>
       ${(n.images || []).map((id, i) => `<div class="row mt8" style="gap:8px"><img class="nthumb" src="/media/${id}.jpg" alt=""><input class="in f1" data-bind="ned.alt${i}" value="${esc(n[`alt${i}`] ?? n.alts?.[i] ?? '')}" maxlength="60" placeholder="사진 ${i + 1} 설명 (화면 읽기 도구가 읽어요)" aria-label="사진 ${i + 1} 설명"></div>`).join('')}
-      <a class="btn sm gh mt8" data-act="nedPrev" aria-pressed="${!!n.prev}">${ic('eye')} ${n.prev ? '미리 보기 닫기' : '미리 보기'}</a>${n.prev ? `<div class="card nprev mt8"><div class="xs">이렇게 보여요</div><b class="h3">${esc(n.title || '공지')}</b><p class="t mt8">${esc(n.text || '')}</p>${n.body ? `<div class="pbody rich">${rich(n.body)}</div>` : ''}</div>` : ''}
+      <a class="btn sm gh mt8" data-act="nedPrev" aria-pressed="${!!n.prev}">${ic('eye')} ${n.prev ? '미리 보기 닫기' : '미리 보기'}</a>${n.prev ? `<div class="card nprev mt8"><div class="xs">이렇게 보여요</div><b class="h3">${esc(n.title || '공지')}</b><p class="t mt8">${esc(n.text || '')}</p>${n.body ? `<div class="mdx nbody mt8">${rich(n.body)}</div>` : ''}</div>` : ''}
       <div class="row mt12"><span class="f1 t">팝업으로 띄우기</span><a class="tg${n.popup ? '' : ' off'}" data-act="nedPop" role="switch" aria-checked="${!!n.popup}" aria-label="팝업으로 띄우기"><i></i></a></div><button class="btn mt12" data-act="nedSave" style="width:100%">저장</button>`
   },
 }
@@ -583,7 +583,7 @@ function afterRender() {
     const c = S.data.course
     const rd = LS.get('mb-edu', {})[c.course.id]?.read || []
     const all = c.lessons.length && c.lessons.every((l) => rd.includes(l.id))
-    once('.more7', '.pad', ['beforeend', links('c7', '이 강의', [...(c.course.author?.id ? [['id-card', '강의자 소개', `#/teacher/${c.course.author.id}`]] : []), ...(all ? [['award', '완주 카드 받기', `#/done/${c.course.id}`]] : [])])])
+    once('.more7', '.pad', ['beforeend', links('c7', '이 강의', [...(c.course.author?.lecturer ? [['id-card', '강의자 소개', `#/teacher/${c.course.author.id}`]] : []), ...(all ? [['award', '완주 카드 받기', `#/done/${c.course.id}`]] : [])])])
   }
   // 오답 노트: 그 문제가 나온 강으로 돌아가는 길
   if (rn === 'wrongs') {
@@ -612,7 +612,7 @@ function afterRender() {
     if (isStaff() && lsGet(`mb-staffhi:${S.me.id}`) !== '1') once('.shi', '.apad .ahead', ['afterend', `<div class="acard shi"><div class="ach"><b>운영실에 처음 왔어요</b></div>${STAFF_HI}<div class="row mt12" style="gap:8px"><a class="btn sm gh" href="#/admin/guide">운영 안내서</a><button class="btn sm" data-act="staffHiOk">알겠어요</button></div></div>`])
   }
   if (rn === 'admin.boards') once('.bdex', '[data-bind="form.bdesc"]', ['afterend', `<div class="chips wrap bdex" style="margin:8px 0 0">${BOARD_EX.map((b, i) => `<a class="chip" data-act="bdEx" data-v="${i}">${esc(b[0])}</a>`).join('')}</div><div class="xs">예시를 누르면 설명이 채워져요</div>`])
-  if (rn === 'admin.questions') once('.qpl2', '.apad .ahead', ['afterend', `<div class="row qpl2 mb8" style="gap:8px"><a class="btn sm gh" href="#/admin/qpack">${ic('package')} 질문 묶음 (시험 기간 · 방학)</a><a class="btn sm gh" href="#/admin/ncal">${ic('calendar-days')} 공지 달력 · 글 틀</a></div>`])
+  if (rn === 'admin.questions') once('.qpl2', '.apad .ahead', ['afterend', `<div class="row qpl2 mb8" style="gap:8px;flex-wrap:wrap"><a class="btn sm gh" href="#/admin/qpack">${ic('package')} 질문 묶음 (시험 기간 · 방학)</a><a class="btn sm gh" href="#/admin/ncal">${ic('calendar-days')} 공지 달력 · 글 틀</a></div>`])
   if (rn === 'admin.reports' || rn === 'admin.words') once('.pql', '.apad .ahead', ['afterend', `<div class="row pql mb8" style="gap:8px"><a class="btn sm gh" href="#/admin/prof">${ic('eye-off')} 사전이 가려 둔 것만 보기</a><a class="btn sm gh" href="#/admin/reportstats">${ic('chart-column')} 신고 통계</a></div>`])
   // 숨기기 판: 자주 쓰는 이유(운영진이 저장한 것 · 없으면 표준 문구)
   if (S.sheet === 'hide') {
@@ -705,7 +705,8 @@ function boot() {
     e.target.removeAttribute?.('aria-invalid')
   })
   // 휴대폰 자판이 입력 칸을 가리지 않게 가운데로
-  document.addEventListener('focusin', (e) => { if (mode() === 'phone' && e.target.matches?.('input:not([type=checkbox]):not([type=radio]), textarea')) setTimeout(() => e.target.scrollIntoView({ block: 'center' }), 320) })
+  //   0.32초 뒤에도 그 칸에 초점이 있을 때만: Tab 으로 지나가거나 바로 다른 곳을 누르면 지나온 칸으로 화면이 되돌아가 튀었어요 (12-04 초점 점검)
+  document.addEventListener('focusin', (e) => { if (mode() === 'phone' && e.target.matches?.('input:not([type=checkbox]):not([type=radio]), textarea')) setTimeout(() => { if (document.activeElement === e.target) e.target.scrollIntoView({ block: 'center' }) }, 320) })
   // 보던 자리 기억 (뒤로 · 앞으로 왔을 때만 되돌려요)
   document.addEventListener('scroll', (e) => { const t = e.target === document ? document.scrollingElement : e.target; if (t?.id === 'main' || t === document.scrollingElement) POS[location.hash] = t.scrollTop }, { capture: true, passive: true })
   addEventListener('popstate', () => { S.backTo = location.hash })
@@ -773,17 +774,17 @@ export const MORE2 = {
     const gone = e.status === 404
     const denied = e.status === 403
     const [icon, title, tone] = gone ? ['eye-off', '숨겨졌거나 지워졌어요', 'pu'] : off ? ['wifi-off', '인터넷 연결이 끊겼어요', 'bl'] : denied ? ['lock', '여기는 들어올 수 없어요', 'ye'] : ['cloud-off', '잠깐 멈췄어요', 'ye']
-    return { html: `<div class="pad nf"><div class="empty" data-tone="${tone}"><div class="circ">${ic(icon)}</div><div class="h2">${title}</div><p class="s mt4">${esc(sayErr(e))}</p>
+    return { title, html: `<div class="pad nf"><div class="empty" data-tone="${tone}"><div class="circ">${ic(icon)}</div><h1 class="h2">${title}</h1><p class="s mt4">${esc(sayErr(e))}</p>
       <div class="row nfb">${gone || denied ? '' : `<a class="btn" data-act="retry">${ic('rotate-cw')} 다시 해 보기</a>`}<a class="btn gh" data-act="back">${ic('arrow-left')} 돌아가기</a><a class="btn gh" href="#/feed">첫 화면으로</a></div>
       ${off ? '<p class="xs nfx">쓰던 글 · 댓글은 이 기기에 남아 있어요. 이어지면 다시 해 봐요.</p>' : gone ? '<p class="xs nfx">찾던 이야기가 없어졌다면 여기서 다시 찾아봐요.</p>' : denied ? '' : '<p class="xs nfx">계속 안 되면 <a class="lnk" href="#/status">점검 · 장애 안내</a>를 봐요.</p>'}</div>${gone ? nfLinks() : ''}</div>` }
   },
   rulesEx: () => `<section class="card sayc mt16"><h2 class="h3">${ic('messages-square')} 이렇게 말해요</h2><div class="sayg">${SAY.map(([no, yes]) => `<div><span class="no">${ic('x')} ${esc(no)}</span><span class="yes">${ic('check')} ${esc(yes)}</span></div>`).join('')}</div><h2 class="h3 mt16">${ic('hash')} 주제마다 한 가지씩</h2><div class="sayg">${Object.entries(TOPIC_SAY).map(([t, [no, yes]]) => `<div><span class="no"><b>${esc(t)}</b> ${esc(no)}</span><span class="yes">${ic('check')} ${esc(yes)}</span></div>`).join('')}</div></section>`,
   // PC 오른쪽 칸: 푸터를 뺀 쪽에 넣는 바로 가기 (그 쪽이 속한 묶음에 맞춰요 · 지금 쪽은 굵게)
   deskRail: (rn) => {
-    const L = (title, list) => `<div class="wg rl r7"><h4>${title}</h4><nav class="rlnk" aria-label="${title}">${list.map(([i, t, h]) => `<a href="${h}"${location.hash.split('/').slice(0, 2).join('/') === h ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav></div>`
+    const L = (title, list) => `<div class="wg rl r7"><h3>${title}</h3><nav class="rlnk" aria-label="${title}">${list.map(([i, t, h]) => `<a href="${h}"${location.hash.split('/').slice(0, 2).join('/') === h ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')}</nav></div>`
     const st = S.data.study
-    const TODAY = S.me && st?.today ? `<div class="wg rl r7"><h4>오늘</h4><div class="rtoday"><b class="tn">${todaySec() >= 60 ? hm(Math.floor(todaySec() / 60)) : '0분'}</b><span class="xs">공부 · 목표 ${hm(st.goal)}</span></div><div class="tgb2 mt8"><i style="width:${Math.min(100, Math.round((todaySec() / 60 / Math.max(1, st.goal)) * 100))}%"></i></div><a class="btn sm mt12" href="#/timer">${ic('play')} 타이머 열기</a></div>` : ''
-    const HELP = `<div class="wg rl r7"><h4>힘들 때</h4><p class="xs">혼자 참지 않아도 돼요. 24시간 열려 있어요.</p><a class="rtel" href="tel:1388"><b class="tn">1388</b><span>청소년 상담 · 전화 · 문자 · 카톡</span></a><a class="rtel" href="tel:109"><b class="tn">109</b><span>자살 예방 상담</span></a></div>`
+    const TODAY = S.me && st?.today ? `<div class="wg rl r7"><h3>오늘</h3><div class="rtoday"><b class="tn">${todaySec() >= 60 ? hm(Math.floor(todaySec() / 60)) : '0분'}</b><span class="xs">공부 · 목표 ${hm(st.goal)}</span></div><div class="tgb2 mt8"><i style="width:${Math.min(100, Math.round((todaySec() / 60 / Math.max(1, st.goal)) * 100))}%"></i></div><a class="btn sm mt12" href="#/timer">${ic('play')} 타이머 열기</a></div>` : ''
+    const HELP = `<div class="wg rl r7"><h3>힘들 때</h3><p class="xs">혼자 참지 않아도 돼요. 24시간 열려 있어요.</p><a class="rtel" href="tel:1388"><b class="tn">1388</b><span>청소년 상담 · 전화 · 문자 · 카톡</span></a><a class="rtel" href="tel:109"><b class="tn">109</b><span>자살 예방 상담</span></a></div>`
     if (['study', 'rooms', 'studylog', 'planner', 'exam', 'stats', 'month', 'week', 'today', 'tasks', 'vocab', 'vocabtest', 'timetable', 'timer', 'subjgoals'].includes(rn)) return TODAY + L('공부 도구', [['sun', '오늘 한 장', '#/today'], ['calendar-range', '플래너', '#/planner'], ['clipboard-list', '과제 · 수행평가', '#/tasks'], ['book-a', '단어장', '#/vocab'], ['table-2', '시간표', '#/timetable'], ['target', '과목별 목표', '#/subjgoals'], ['clipboard-check', '시험 기간', '#/exam'], ['chart-pie', '과목별 통계', '#/stats']])
     if (['me', 'settings', 'notes', 'mycomments', 'myanswers', 'calendar', 'myreports', 'myaccepted', 'timeline', 'saves'].includes(rn)) return L('나', [['user-round', '나', '#/me'], ['footprints', '내 활동', '#/timeline'], ['folder', '저장 폴더', '#/saves'], ['message-square-text', '내 댓글', '#/mycomments'], ['badge-check', '받은 도움 된 답', '#/myaccepted'], ['calendar-days', '내 일정', '#/calendar'], ['shield-question', '내 신고', '#/myreports'], ['settings', '설정', '#/settings']])
     if (['edu', 'course', 'lesson', 'wrongs', 'wrongtest', 'roadmap', 'lnotes', 'tracks', 'teacher', 'done', 'teach', 'lecture', 'lecguide'].includes(rn)) return L('에듀', [['book-open', '강의실', '#/edu'], ['route', '강의 묶음', '#/tracks'], ['waypoints', '듣는 차례', '#/roadmap'], ['notebook-pen', '오답 노트', '#/wrongs'], ['notebook-text', '노트 모음', '#/lnotes'], ['pen-line', '강의자 안내', '#/lecguide']])

@@ -159,6 +159,7 @@ try {
   ok((await owner.get('/api/admin/2fa')).data.ok === true, '맞는 6자리를 넣으면 이 기기에서 12시간 동안 열려요')
   const sum = await owner.get('/api/admin/summary')
   ok(sum.status === 200 && sum.data.messages.length === 1, '운영진에게만 보낸 글이 대시보드에 보여요')
+  ok((await owner.post('/api/admin/messages/999999/done', {})).status === 404, "없는 쪽지에는 '처리함' 기록을 남기지 않아요")
   const reps = await owner.get('/api/admin/reports')
   ok(reps.data.list[0]?.target === p1.data.id && reps.data.list[0].auto, '자동으로 숨긴 신고가 목록에 있어요')
   const panda = (await owner.get('/api/admin/members?q=')).data.list.find((m) => m.name === sa.me?.name) || null
@@ -263,6 +264,8 @@ try {
   ok((await owner.post('/api/admin/dismiss', { type: 'lesson', id: ls.data.id })).status === 200 && (await anon.get(`/api/lessons/${ls.data.id}`)).status === 200, '운영진이 문제없다고 보면 다시 보여요')
   const cv = await anon.get(`/api/courses/${cr.data.id}`)
   ok(cv.status === 200 && cv.data.course.title === '원근법 처음 그리기' && cv.data.lessons[0]?.minutes >= 1, '강의 한 곳: 소개 · 차례 · 강마다 걸리는 시간')
+  const lecId = (await meOf(lec)).id
+  ok(cv.data.course.author.lecturer === true && (await anon.get(`/api/edu/teacher/${lecId}`)).status === 200, '인정받은 강의자: 강의에 강의자 소개 표시 · 소개 쪽이 열려요')
   const dash = await lec.get('/api/edu/dash')
   const dl0 = dash.data.courses?.find((x) => x.id === cr.data.id)?.lessons.find((x) => x.id === ls.data.id)
   ok(dl0 && dl0.views >= 1 && dl0.qs >= 1, '강의자 화면: 강마다 본 사람 수 · 질문 수')
@@ -271,7 +274,25 @@ try {
   ok(cr2.data.id > 0 && (await lec.get(`/api/courses/${cr2.data.id}`)).data.course.prev?.id === cr.data.id, '먼저 들을 강의를 정해요')
   ok((await lec.post('/api/courses', { id: cr2.data.id, title: '원근법 두 번째', subject: '그림', level: '조금 해 본 사람', prevId: cr2.data.id })).data.error === 'prev', '자기 자신은 먼저 들을 강의가 될 수 없어요')
   ok((await anon.get(`/api/courses/${cr2.data.id}`)).status === 404, '강이 아직 없는 강의는 남에게 안 보여요')
+  const other = free[2] || owner
+  const ls2b = [{ t: 'text', text: '소실점을 두 개 찍어요.' }]
+  const ls2 = await lec.post('/api/lessons', { courseId: cr.data.id, title: '두 점 투시', blocks: ls2b, open: true })
+  const lq2 = await asker.post(`/api/lessons/${ls2.data.id}/questions`, { body: '두 점은 어디에 찍나요?' })
+  await lec.post('/api/lessons', { id: ls2.data.id, courseId: cr.data.id, title: '두 점 투시', blocks: ls2b, open: false })
+  ok(lq2.data.id > 0 && (await other.post('/api/report', { type: 'lq', id: lq2.data.id, reason: '괴롭힘 · 욕설' })).status === 404 && (await other.post('/api/report', { type: 'lesson', id: ls2.data.id, reason: '괴롭힘 · 욕설' })).status === 404, '닫은 강의와 그 질문은 볼 수 없는 사람이 신고할 수 없어요 (12-04)')
+  // 강의 쓰기 작업대(1안 · 12-04): 차례 끌어 옮기기 · 차례 한눈에 숫자 · 내 강의 카드
+  const ordOf = async () => (await lec.get(`/api/courses/${cr.data.id}/edit`)).data.lessons.map((l) => l.id)
+  const ord0 = await ordOf()
+  ok(ord0.length === 2 && (await lec.post(`/api/courses/${cr.data.id}/order`, { ids: [...ord0].reverse() })).status === 200 && (await ordOf()).join() === [...ord0].reverse().join(), '강의자가 끌어서 강 차례를 바꿔요')
+  ok((await lec.post(`/api/courses/${cr.data.id}/order`, { ids: ord0.slice(1) })).status === 400 && (await lec.post(`/api/courses/${cr.data.id}/order`, { ids: [ord0[0], ord0[0]] })).status === 400 && (await lec.post(`/api/courses/${cr.data.id}/order`, { ids: 'x' })).status === 400, '빠지거나 겹친 차례는 받지 않아요')
+  ok((await asker.post(`/api/courses/${cr.data.id}/order`, { ids: ord0 })).status >= 400 && (await ordOf()).join() === [...ord0].reverse().join(), '남의 강의 차례는 못 바꿔요')
+  const edL = (await lec.get(`/api/courses/${cr.data.id}/edit`)).data.lessons
+  ok(edL.find((l) => l.id === ls.data.id)?.qs === 1 && edL.find((l) => l.id === ls2.data.id)?.wait === 1 && edL.every((l) => Number.isInteger(l.views)), '차례 한눈에: 강마다 본 사람 · 질문 · 답 기다림')
+  const myC = (await lec.get('/api/edu')).data.me.mine.find((x) => x.id === cr.data.id)
+  ok(myC?.level === '처음 해 보는 사람' && myC.edited > 0 && myC.wait === 1, '내 강의 카드: 누구를 위한 강의 · 고친 때 · 답 기다림')
   ok((await owner.post('/api/admin/edu/revoke', { userId: (await meOf(lec)).id, reason: '시험' })).status === 200 && !(await meOf(lec)).lecturer, '운영진이 강의자 인정을 거둬요')
+  const cvOff = await anon.get(`/api/courses/${cr.data.id}`)
+  ok(cvOff.status === 200 && !cvOff.data.course.author.lecturer && (await anon.get(`/api/edu/teacher/${lecId}`)).status === 404, '인정을 거둬도 올린 강의는 보이지만, 없어진 강의자 소개로 가는 표시는 빠져요 (12-04 · 동네 시험에서 404 링크)')
 
   console.log('커뮤니티: 말머리 · 조회수 · 고치기 · 답글 · 찾기 · 공지 · 다시 봐 달라는 요청 · 배지')
   const pq = await a.post('/api/posts', { topic: '#공부', tag: '질문', title: '영어 단어 외우는 법 있어요?', body: '하루 30개씩 외우는데 자꾸 까먹어요' })
@@ -338,6 +359,10 @@ try {
   ok((await mo.get(`/api/posts/${lp.data.id}`)).status === 403, '잠긴 모임 글은 들어간 사람만 읽어요')
   ok((await g.get(`/api/posts/${lp.data.id}`)).status === 403, '손님도 잠긴 모임 글을 못 읽어요')
   ok((await staff.get(`/api/posts/${lp.data.id}`)).status === 200, '운영진은 안전을 위해 잠긴 모임 안을 볼 수 있어요')
+  // 읽을 수 없는 글을 신고로 숨기지 못하게 (사진 글은 신고 하나로 먼저 숨어요 · 12-04 보안 점검)
+  const lpc = (await ml.post(`/api/posts/${lp.data.id}/comments`, { body: '과제 범위는 3장까지' })).data.id
+  const lRsn = (await mo.get('/api/me')).data.config.reasons[1]
+  ok((await mo.post('/api/report', { type: 'post', id: lp.data.id, reason: lRsn })).status === 403 && (await mo.post('/api/report', { type: 'comment', id: lpc, reason: lRsn })).status === 403, '잠긴 모임 밖 사람은 그 안의 글 · 댓글을 신고할 수 없어요')
   const lmv = (await ml.get(`/api/meets/${lm.data.id}`)).data
   ok(lmv.waiting.length === 1 && lmv.meet.code, '대표에게 들어가기 신청과 초대 코드가 보여요')
   ok((await ml.post(`/api/meets/${lm.data.id}/manage`, { action: 'approve', userId: lmv.waiting[0].id })).status === 200 && (await mo.get(`/api/posts/${lp.data.id}`)).status === 200, '대표가 들여보내면 읽을 수 있어요')
@@ -442,6 +467,9 @@ try {
   ok((await cj.post('/api/study/room/all/chat', { body: '좋아요 저도요' })).data.id > 0 && (await cj.post('/api/study/room/all/chat', { body: '또' })).status === 429, '채팅은 천천히 (1.5초에 하나)')
   await mo.post('/api/study/chat', { on: true })
   ok((await mo.get(`/api/study/room/m${om.data.id}/chat`)).status === 404, '모임 공부방 채팅은 모임 사람만 봐요')
+  await new Promise((r) => setTimeout(r, 1600)) // 채팅은 1.5초에 하나 (mm2 는 위에서 막 보냈어요)
+  const omc = await mm2.post(`/api/study/room/m${om.data.id}/chat`, { body: '이번 주 곡 정했어요' }) // 대표가 나간 뒤 mm2 가 대표예요
+  ok(omc.data.id > 0 && (await mo.post('/api/report', { type: 'chat', id: omc.data.id, reason: '괴롭힘 · 욕설' })).status === 404, '모임 밖 사람은 그 모임 공부방 채팅을 신고할 수 없어요 (12-04)')
   for (const x of [cj, mo, ml]) await x.post('/api/report', { type: 'chat', id: ch1.data.id, reason: '괴롭힘 · 욕설' })
   ok(!(await cj.get('/api/study/room/all/chat')).data.list.some((x) => x.id === ch1.data.id) && (await mm2.get('/api/study/room/all/chat')).data.list.find((x) => x.id === ch1.data.id)?.hidden, '서로 다른 세 사람이 신고하면 채팅도 먼저 숨겨요')
   ok((await owner.get('/api/admin/reports')).data.list.some((x) => x.type === 'chat' && x.target === ch1.data.id), '신고된 채팅이 운영실 신고 목록에 들어와요')
@@ -496,6 +524,12 @@ try {
   const dbox = {}
   vm.runInNewContext(`${readFileSync('public/docs.js', 'utf8')};__o.d = DOCS({ topics: [], backupDays: 14, version: '0.1.0' })`, { __o: dbox })
   ok(['terms', 'privacy'].every((k) => dbox.d[k].ones.length === dbox.d[k].sections.length && dbox.d[k].keys.length === 5), '이용약관 · 처리방침의 조마다 한 줄 수가 조 수와 같아요 (1안 화면)')
+  // 이름표 그림: 같은 그림을 두 번 그려도 그림 안 id(틀 · 무늬)가 겹치지 않아요 — 겹치면 첫 그림이 숨은 칸에 있을 때 다음 그림 무늬가 번져요 (12-04 멜론빵)
+  const nbox = {}
+  vm.runInNewContext(`${readFileSync('public/nametag.js', 'utf8')};__o.d = [...Object.keys(ANIMALS), ...Object.keys(BREADS)].map((n) => [n, avatar(n), avatar(n)])`, { __o: nbox })
+  const svgIds = (s) => [...s.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])
+  const nbad = nbox.d.filter(([, a, b]) => svgIds(a).some((i) => svgIds(b).includes(i))).map(([n]) => n)
+  ok(nbox.d.length > 20 && !nbad.length, `이름표 그림을 두 번 그려도 그림 안 id 가 겹치지 않아요${nbad.length ? ` — 겹침: ${nbad.join(' · ')}` : ''}`)
   const dc0 = (await person().get('/api/me')).data.config
   ok(dc0.termsUrl === '' && dc0.privacyUrl === '' && dc0.backupDays > 0, '주소가 없으면 사이트 안 예시본 · 백업 보관 날 수도 알려요')
   ok((await pz.post('/api/admin/docs', { terms: 'https://example.kr/terms', privacy: '' })).status === 403, '운영 책임자가 아니면 문서 주소를 못 바꿔요')
@@ -1130,6 +1164,7 @@ try {
   const l1 = await s3b.post('/api/login', { login: 'seven3', password: PW('seven3') })
   ok(l1.status === 401 && l1.data.error === 'code2' && l1.data.need2fa === true, '켠 뒤에는 비밀번호만으로 로그인이 안 돼요')
   ok((await s3b.post('/api/login', { login: 'seven3', password: PW('seven3'), code: '123456' })).status === 401 && (await s3b.post('/api/login', { login: 'seven3', password: PW('seven3'), code: totp(tf.data.secret, Date.now()) })).status === 200, '6자리까지 맞아야 로그인돼요')
+  ok((await s3.get('/api/notes')).data.list.some((x) => x.kind === 'safe' && x.text.includes('6자리가 틀린')), '비밀번호는 맞았는데 6자리가 틀리면 본인에게 알려요 (비밀번호가 새어 나갔을 수 있어요 · 12-04 보안 점검)')
   ok((await s3.post('/api/me/2fa/off', { password: PW('seven3') })).data.me.login2fa === false && (await person().post('/api/login', { login: 'seven3', password: PW('seven3') })).status === 200, '끄면 비밀번호만으로 들어와요')
   const ua = (u) => fetch(`${B}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-moyeobom': '1', 'user-agent': u }, body: JSON.stringify({ login: 'seven2', password: PW('seven2') }) })
   await ua('Mozilla/5.0 (Windows NT 10.0) Chrome/120')
@@ -1330,6 +1365,46 @@ try {
   ok((await owner.post('/api/admin/ytlist', { text: 'https://example.com/x | 제목 | 채널' })).status === 400 && (await owner.post('/api/admin/ytlist', { text: 'rFZHOHl-L8A | | 채널' })).status === 400 && (await staff.post('/api/admin/ytlist', { text: '' })).status === 403, '유튜브 주소가 아니거나 제목이 없으면 막아요 · 운영 책임자만')
   await owner.post('/api/admin/ytlist', { text: '' })
   ok((await og1.get('/api/me')).data.config.ytList.length === 6, '비우고 저장하면 기본값으로')
+
+  console.log('맞는 값을 배열로 감싼 요청 · 원형 이름 · 같은 아이디 동시 가입 (12-04 흔들기)')
+  const wPeek = (sql) => {
+    const d = new DatabaseSync(join(DATA, 'moyeobom.db'), { readOnly: true })
+    try { return d.prepare(sql).get() } finally { d.close() }
+  }
+  ok((await og1.post('/api/study/start', { subject: '수학', room: ['all'] })).status === 400, "방을 배열(['all'])로 감싸 보내면 400 (서버 오류 500 이 아니에요)")
+  const wHid0 = wPeek('SELECT hidden FROM posts WHERE id = 1')?.hidden
+  ok((await owner.post('/api/admin/hide', { type: ['post'], id: 1, reason: '배열 시험' })).status === 400 && wPeek('SELECT hidden FROM posts WHERE id = 1')?.hidden === wHid0, '대상을 배열로 감싸 숨기려 하면 400 · 글은 그대로 (숨김만 되고 처리 기록이 빠지던 것)')
+  const wSea0 = wPeek("SELECT v FROM settings WHERE k = 'season'")?.v
+  ok((await owner.post('/api/admin/season', { name: '배열 시즌', until: [kday(5)], goal: 10 })).status === 400 && wPeek("SELECT v FROM settings WHERE k = 'season'")?.v === wSea0, '시즌 날짜를 배열로 보내면 400 · 시즌 설정은 그대로')
+  const wSet0 = wPeek('SELECT COUNT(*) n FROM settings').n
+  ok((await owner.post('/api/admin/pause', { kind: 'constructor', minutes: 0 })).status === 400 && wPeek('SELECT COUNT(*) n FROM settings').n === wSet0, "비상 스위치 이름 'constructor' 는 400 · 설정에 엉뚱한 줄이 생기지 않아요")
+  ok((await owner.post('/api/admin/reports/bulk', { items: [{ type: ['post'], id: 1 }], action: 'dismiss' })).data.done === 0, '한꺼번에 처리도 글자가 아닌 대상은 건너뛰어요')
+  const wRace = await Promise.all([1, 2, 3].map(async () => {
+    const p = person()
+    const d = await p.get(`/api/names/draw?${q({ kind: '동물', birth: '2010-03' })}`)
+    return p.post('/api/signup', { name: '동시가입', login: 'race0001', password: PW('race0001'), birth: '2010-03', ...d.data.tag, agree: true })
+  }))
+  ok(wRace.filter((r) => r.status === 200).length === 1 && wRace.filter((r) => r.status !== 200).every((r) => r.data.error === 'taken'), '같은 아이디로 동시에 가입하면 한 명만 되고, 나머지에는 이름표가 아니라 아이디 안내가 가요')
+
+  console.log("'모두 지우고 떠나기' 뒤의 신고 · 글 번호 (12-04 동네 시험)")
+  const mkLv = async (login, name, kind = '동물') => {
+    const p = person()
+    const d = await p.get(`/api/names/draw?${q({ kind, birth: '2010-05' })}`)
+    await p.post('/api/signup', { name, login, password: PW(login), birth: '2010-05', ...d.data.tag, agree: true })
+    return p
+  }
+  const [lvA, lvB, lvC] = [await mkLv('leavea01', '김떠남'), await mkLv('leaveb01', '이남음', '빵'), await mkLv('leavec01', '박새글')]
+  const lvPB = (await lvB.post('/api/posts', { topic: '#공부', title: '남는 사람 글', body: '여기에 댓글을 받아요' })).data.id
+  const lvCA = (await lvA.post(`/api/posts/${lvPB}/comments`, { body: '떠날 사람 댓글' })).data.id
+  const lvPA = (await lvA.post('/api/posts', { topic: '#공부', title: '떠날 사람 글', body: '곧 떠나요' })).data.id
+  await lvB.post(`/api/posts/${lvPA}/comments`, { body: '남는 사람 댓글' })
+  const lvRsn = (await lvB.get('/api/me')).data.config.reasons[1]
+  await lvB.post('/api/report', { type: 'post', id: lvPA, reason: lvRsn })
+  await lvB.post('/api/report', { type: 'comment', id: lvCA, reason: lvRsn })
+  ok((await lvA.post('/api/me/leave', { password: PW('leavea01'), keep: false })).status === 200 && (await lvB.get(`/api/posts/${lvPA}`)).status === 404 && !(await lvB.get(`/api/posts/${lvPB}`)).data.comments.some((x) => x.id === lvCA && !x.gone), "'모두 지우고 떠나기'를 고르면 글 · 댓글이 보이지 않아요")
+  ok((await owner.get(`/api/admin/target/post/${lvPA}`)).status === 200 && (await owner.get(`/api/admin/target/comment/${lvCA}`)).status === 200, '떠난 사람의 신고된 글 · 댓글도 운영실에서 열려요 (닫을 수 없는 신고가 남지 않게)')
+  ok((await owner.post('/api/admin/dismiss', { type: 'post', id: lvPA })).status === 200 && (await lvB.get('/api/me/reports')).data.list.find((x) => x.kind === '글')?.state === 'gone', "지워진 글에 건 신고를 닫으면 신고한 사람에게는 '지워졌어요'로 보여요")
+  ok((await lvC.post('/api/posts', { topic: '#공부', title: '새 글', body: '새로 써요' })).data.id > lvPA, '떠난 사람이 마지막에 쓴 글 번호를 새 글이 다시 쓰지 않아요 (옛 신고 · 공감이 새 글에 붙지 않게)')
 
   console.log('탈퇴 · 내려받기')
   const svId = (await sv.get('/api/me')).data.me.id

@@ -18,9 +18,18 @@ function findPlaywright() {
   console.error('playwright-core 를 못 찾았어요. 한 번만 npm i --no-save playwright-core 하거나, PLAYWRIGHT_FROM=<playwright-core 가 깔린 프로젝트>/package.json 을 주세요')
   process.exit(2)
 }
-export const { chromium } = findPlaywright()
+// PW_ENGINE=webkit(사파리 엔진) · firefox 로 바꿔 돌릴 수 있어요 — 부르는 쪽을 안 고치게 이름은 그대로 chromium 으로 내보내요 (12-04)
+//   channel: 'chrome' 을 쓰는 묶음(features · sound 등)은 chromium 에서만 돌아요
+const PW = findPlaywright()
+export const chromium = PW[process.env.PW_ENGINE || 'chromium']
 
 export async function startServer(extra = {}) {
+  // BASE_URL=http://127.0.0.1:<포트> 면 새로 띄우지 않고 이미 도는 시험 서버(1000명 시뮬레이션 등)에 붙어요 (12-04)
+  //   그 서버는 OWNER_PASSWORD=owner-pass-ui-1 · STAFF_2FA=off 로 띄워야 해요 · 회원 · 글을 만들어서 실제 서버(8084)에는 붙지 않아요
+  if (process.env.BASE_URL) {
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.BASE_URL) || /:8084$/.test(process.env.BASE_URL)) throw new Error('BASE_URL 은 따로 띄운 시험 서버(http://127.0.0.1:포트, 8084 아님)만 돼요')
+    return { BASE: process.env.BASE_URL, DATA: null, log: () => '', stop: () => {} }
+  }
   const PORT = 19000 + Math.floor(Math.random() * 900)
   const DATA = mkdtempSync(join(tmpdir(), 'moyeobom-ui-'))
   const srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.mjs'], {
@@ -62,7 +71,13 @@ export async function member(BASE, login, name, age, kind = '동물') {
   const call = client(BASE)
   const birth = `${new Date().getFullYear() - age}-03`
   const d = await call('GET', `/api/names/draw?kind=${encodeURIComponent(kind)}&birth=${birth}`)
-  await call('POST', '/api/signup', { name, login, password: PWD(login), birth, ...d.tag, agree: true })
+  try {
+    await call('POST', '/api/signup', { name, login, password: PWD(login), birth, ...d.tag, agree: true })
+  } catch (e) {
+    // 같은 시험 서버(BASE_URL)에 다시 붙으면 아이디가 이미 있어요 → 같은 비밀번호로 로그인 (12-04)
+    if (!process.env.BASE_URL || !/ 409 .*"taken"/.test(e.message)) throw e
+    await call('POST', '/api/login', { login, password: PWD(login) })
+  }
   return call
 }
 export const kstDay = (plus = 0) => new Date(Date.now() + 9 * 3_600_000 + plus * 86_400_000).toISOString().slice(0, 10)
@@ -80,6 +95,8 @@ export function browserKit(b, BASE, OUT) {
       await c.addCookies([{ name, value, url: BASE }])
     }
     await c.addInitScript((t) => localStorage.getItem('mb-theme') || localStorage.setItem('mb-theme', t), dark ? 'night' : 'light')
+    // 동네 시험(BASE_URL)에서는 동네 자료의 팝업 공지를 사람처럼 바로 닫아요 — 안 닫으면 어두운 막이 모든 단추를 가려 점검이 멈춰요 (12-04)
+    if (process.env.BASE_URL) await c.addInitScript(() => new MutationObserver(() => document.querySelector('#layer .s-noticePop [data-act=close]')?.click()).observe(document, { childList: true, subtree: true }))
     const p = await c.newPage()
     p.on('pageerror', (e) => errs.push(`페이지 오류: ${e.message}`))
     p.on('console', (m) => {

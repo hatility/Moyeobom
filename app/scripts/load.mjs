@@ -9,7 +9,7 @@
 import { spawn, execFile } from 'node:child_process'
 import http from 'node:http'
 import { gunzipSync } from 'node:zlib'
-import { mkdtempSync, rmSync, statSync, readdirSync, existsSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, readdirSync, existsSync, writeFileSync, readFileSync, openSync, closeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
@@ -28,14 +28,20 @@ const STEPS = String(ARG.steps || (QUICK ? '30,90' : '500,1000,2000,3000')).spli
 const HOLD = Number(ARG.hold || (QUICK ? 8 : 40)) * 1000
 const HIST = Number(ARG.history ?? (QUICK ? 2 : 14))
 const UI = !ARG['no-ui']
+// 동네 시험 (12-04): --town 'node scripts/ui/audit.mjs;;node scripts/ui/deep.mjs' 처럼 브라우저 점검을 ;; 로 이어 주면,
+//   하루 활동 뒤 회원 · 손님 · 운영진이 계속 쓰는 동안 그 점검들을 BASE_URL 로 이 서버에 붙여 돌리고, 다 끝나면 몰림 단계로 가요
+//   브라우저 점검이 운영 책임자로 로그인하도록 비밀번호는 owner-pass-ui-1 · 운영진 2단계 확인은 꺼요 · --staff 10 으로 운영진 수 · --live 로 계속 쓰는 회원 수
+const TOWN = ARG.town ? String(ARG.town).split(';;').map((s) => s.trim()).filter(Boolean) : null
+const STAFF_N = Number(ARG.staff || 3)
+const LIVE = Number(ARG.live || M)
 
 // ── 시험 서버 ──
 const TEST = fileURLToPath(new URL('..', import.meta.url))
 const PORT = 19500 + Math.floor(Math.random() * 400)
 const BASE = `http://127.0.0.1:${PORT}`
 const DATA = mkdtempSync(join(tmpdir(), 'moyeobom-load-'))
-const OWNER_PW = 'owner-pass-load-1'
-const ENV = { ...process.env, LISTEN_PORT: String(PORT), LISTEN_HOST: '127.0.0.1', DATA_DIR: DATA, SIGNUP_OPEN: '1', OWNER_LOGIN: 'owner', OWNER_PASSWORD: OWNER_PW, IP_KEY: 'load-check-key', TRUST_PROXY: '1', NODE_ENV: 'production' }
+const OWNER_PW = TOWN ? 'owner-pass-ui-1' : 'owner-pass-load-1'
+const ENV = { ...process.env, LISTEN_PORT: String(PORT), LISTEN_HOST: '127.0.0.1', DATA_DIR: DATA, SIGNUP_OPEN: '1', OWNER_LOGIN: 'owner', OWNER_PASSWORD: OWNER_PW, IP_KEY: 'load-check-key', TRUST_PROXY: '1', NODE_ENV: 'production', ...(TOWN ? { STAFF_2FA: 'off', CLUB_NAME: 'Team hatility', SOURCE_URL: 'https://github.com/hatility/Moyeobom' } : {}) }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let srv = null
 let srvLog = ''
@@ -111,6 +117,8 @@ const pct = (arr, q) => {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))]
 }
 const r0 = (x) => Math.round(x)
+// 가장 큰 값: Math.max(...배열) 은 20만 개쯤부터 RangeError 라, 오래 도는 동네 단계(요청 수십만)에서 결과를 못 찍고 멈췄어요 (12-04)
+const top = (arr) => arr.reduce((m, x) => (x > m ? x : m), 0)
 const keyOf = (m, path) => `${m} ${path.split('?')[0].replace(/\/(?:\d+|[rm]\d+|[0-9a-f]{24})(?=\/|$)/g, '/:id')}`
 
 // 서버 CPU · 메모리 (1초마다) · 이벤트 루프가 밀린 정도 (healthz 를 0.25초마다 불러 걸린 시간)
@@ -146,10 +154,10 @@ const AGENT = new http.Agent({ keepAlive: true, maxSockets: Infinity, maxFreeSoc
 const BASE_URL = new URL(BASE)
 function send(p, method, path, body, tries = 2, idem = method === 'GET' ? '' : randomUUID()) {
   return new Promise((resolve) => {
-    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body))
+    const payload = body === undefined ? null : Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))
     const headers = { 'x-forwarded-for': p.ip, 'user-agent': p.ua || UA.phone, 'accept-encoding': 'gzip' }
     if (p.jar) headers.cookie = p.jar
-    if (method !== 'GET') Object.assign(headers, { 'content-type': 'application/json', 'x-moyeobom': '1', 'x-idem': idem, 'content-length': payload ? payload.length : 0 })
+    if (method !== 'GET') Object.assign(headers, { 'content-type': Buffer.isBuffer(body) ? 'image/jpeg' : 'application/json', 'x-moyeobom': '1', 'x-idem': idem, 'content-length': payload ? payload.length : 0 })
     const req = http.request({ host: BASE_URL.hostname, port: BASE_URL.port, path, method, headers, agent: AGENT }, (res) => {
       const parts = []
       res.on('data', (c) => parts.push(c))
@@ -185,6 +193,7 @@ async function call(p, method, path, body) {
   if (r.why) bump(R.connWhy, r.why)
   const ms = performance.now() - t0
   rec(keyOf(method, path), code, ms, text.length)
+  if (process.env.LOAD_DEBUG && status >= 400 && new RegExp(process.env.LOAD_DEBUG).test(`${method} ${path}`)) console.log(`  [살펴보기] ${method} ${path} → ${status} ${text.slice(0, 160)}`) // LOAD_DEBUG='admin/target' 처럼 길을 주면 실패한 응답을 찍어요
   let data = null
   if (text && text[0] === '{') try { data = JSON.parse(text) } catch {}
   return { status, data, ms, code }
@@ -296,6 +305,7 @@ function seedHistory(days) {
   const insSave = db.prepare('INSERT OR IGNORE INTO saves(user_id, post_id, created_at) VALUES(?, ?, ?)')
   void okTopics
   db.exec('BEGIN')
+  db.prepare("UPDATE users SET created_at = created_at - ? WHERE role = 'member' AND id % 7 = 0").run(40 * DAY) // 이름표 바꾸기는 가입 30일 뒤부터라, 일곱에 하나는 오래된 회원으로
   const posts = []
   const nPost = Math.round(uids.length * 0.25 * days)
   for (let k = 0; k < nPost; k++) {
@@ -357,6 +367,7 @@ function seedHistory(days) {
 
 // ════════ 운영진 ════════
 async function mfa(p) {
+  if (TOWN) return // 동네 시험은 2단계 확인을 꺼요 (브라우저 점검이 운영 책임자로 바로 로그인)
   const s = await call(p, 'POST', '/api/admin/2fa/setup', { password: p.pw })
   if (!s.data?.secret) throw new Error(`2단계 확인 연결 실패 ${s.code} ${JSON.stringify(s.data)}`)
   const v = await call(p, 'POST', '/api/admin/2fa/verify', { code: totp(s.data.secret, Date.now()) })
@@ -550,6 +561,340 @@ async function activity(people, owner, staff) {
   if (lw.data?.id) opRec('수사기관 요청 확인 (다른 운영진)', await call(owner, 'POST', `/api/admin/law/${lw.data.id}`, { do: 'ok' }))
 }
 
+// ════════ 3-2) 구석구석 (--town): 하루 활동이 안 쓰는 기능까지 회원 · 손님 · 강의자 · 운영진이 실제처럼 써요 (12-04) ════════
+// 시험 사진: 브라우저 캔버스로 만든 8×8 진짜 JPG (315바이트) — 예전 손으로 짠 JPG 는 그림 크기 정보(SOF)가 없어 화면에서 깨진 그림으로 보였어요 (12-04)
+const JPG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAdEAABAgcAAAAAAAAAAAAAAAAAERYmMlNmg5Lw/8QAFQEBAQAAAAAAAAAAAAAAAAAABQb/xAAZEQACAwEAAAAAAAAAAAAAAAAAEQECEiH/2gAMAwEAAhEDEQA/ALyKH5bWKlvPyAAhL30uJDsQj//Z', 'base64')
+async function corners(people, owner, staff) {
+  const some = (n, from = people) => [...from].sort(() => Math.random() - 0.5).slice(0, n)
+  const fresh = people.slice(Math.min(200, people.length >> 1)) // 하루 활동에서 방 · 모임을 연 적 없는 회원
+  // 글은 30초에 하나씩이라, 방금 글을 쓴 회원이면 30초 기다렸다가 한 번 더 (화면에서 다시 누르듯)
+  const post = async (p, b) => {
+    const r = await call(p, 'POST', '/api/posts', b)
+    return r.status === 429 ? (await sleep(31_000), call(p, 'POST', '/api/posts', b)) : r
+  }
+  const topics = S.topics.length ? S.topics : ['#공부']
+  const [s1, s2, s3, s4] = [staff[0], staff[1], staff[2], staff[3] || owner]
+  const login = (p) => {
+    p.jar = ''
+    return call(p, 'POST', '/api/login', { login: p.login, password: p.pw })
+  }
+  // a) 계정: 떼어 둔 회원 여덟 (기기 이름 · 다른 기기 로그아웃 · 비밀번호 · 복구 코드 · 내려받기 · 로그아웃 · 2단계 확인 · 탈퇴)
+  const [a0, a1, a2, a3, a4, a5, a6, a7] = people.splice(-8)
+  const sl = await call(a0, 'GET', '/api/me/sessions')
+  if (sl.data?.list?.[0]) await call(a0, 'POST', `/api/me/sessions/${sl.data.list[0].id}/name`, { name: '내 휴대폰' })
+  await call(a0, 'POST', '/api/me/sessions/out', { others: true })
+  if ((await call(a1, 'POST', '/api/me/password', { current: a1.pw, password: `${a1.pw}-new` })).status === 200) a1.pw += '-new'
+  const rc = await call(a2, 'POST', '/api/me/recovery', { password: a2.pw })
+  if (rc.data?.recovery && (await call({ ...a2, jar: '' }, 'POST', '/api/recover', { login: a2.login, code: rc.data.recovery, password: `${a2.pw}-re` })).status === 200) {
+    a2.pw += '-re'
+    await login(a2)
+  }
+  await call(a3, 'GET', '/api/me/export')
+  await call(a4, 'POST', '/api/logout', {})
+  await login(a4)
+  const tf = await call(a5, 'POST', '/api/me/2fa/setup', { password: a5.pw })
+  if (tf.data?.secret) {
+    await call(a5, 'POST', '/api/me/2fa/on', { code: totp(tf.data.secret, Date.now()) })
+    await call(a5, 'POST', '/api/me/2fa/off', { password: a5.pw })
+  }
+  await call(a6, 'POST', '/api/me/leave', { password: a6.pw, keep: false })
+  await call(a7, 'POST', '/api/me/leave', { password: a7.pw, keep: true })
+  for (const p of people.filter((x) => x.id % 7 === 0).slice(0, 6)) {
+    const d = await call(p, 'GET', `/api/me/name/draw?kind=${encodeURIComponent(p.age >= 20 ? '회사원' : '동물')}`)
+    if (d.data?.tag) await call(p, 'POST', '/api/me/name', d.data.tag)
+  }
+  // b) 글 · 댓글: 질문 글 → 답 → 도움 된 답 고르기 · 글 · 댓글 고치기 · 지우기 · 저장 폴더 · 투표 · 오늘의 질문 · 차단 · 미리 낱말 확인
+  const qs = []
+  await pool(some(40), 20, async (p) => {
+    const r = await post(p, { topic: pick(topics), tag: '질문', title: '이 문제 어떻게 풀어요?', body: '이차방정식 근의 공식 유도가 헷갈려요' })
+    if (r.data?.id) qs.push({ id: r.data.id, by: p })
+  })
+  await pool(qs, 20, async (q) => {
+    const helpers = some(4).filter((x) => x !== q.by).slice(0, 3)
+    const cms = []
+    for (const h of helpers) {
+      const c = await call(h, 'POST', `/api/posts/${q.id}/comments`, { body: pick(['완전제곱식으로 바꿔 보면 보여요', '교과서 예제 3번이랑 같아요', '저도 궁금했어요']) })
+      if (c.data?.id) cms.push({ id: c.data.id, by: h })
+    }
+    if (cms[0]) await call(q.by, 'POST', `/api/posts/${q.id}/accept`, { commentId: cms[0].id })
+    if (cms[1]) await call(cms[1].by, 'PUT', `/api/comments/${cms[1].id}`, { body: '완전제곱식으로 바꾸면 근의 공식이 나와요 (고침)' })
+    if (cms[2] && chance(0.5)) await call(cms[2].by, 'DELETE', `/api/comments/${cms[2].id}`)
+    await call(q.by, 'PUT', `/api/posts/${q.id}`, { topic: pick(topics), title: '이 문제 어떻게 풀어요? (해결)', body: '답 고마워요! 완전제곱식으로 풀었어요' })
+    const sv = helpers[0]
+    if (sv) {
+      await call(sv, 'POST', `/api/posts/${q.id}/save`, {})
+      await call(sv, 'POST', `/api/posts/${q.id}/folder`, { folder: '기말 수학' })
+      await call(sv, 'GET', '/api/me/saves')
+      if (chance(0.3)) await call(sv, 'DELETE', `/api/posts/${q.id}/save`)
+    }
+    S.posts.push(q.id)
+  })
+  for (const q of qs.slice(-4)) await call(q.by, 'DELETE', `/api/posts/${q.id}`)
+  const pollBy = pick(people)
+  const poll = await post(pollBy, { topic: pick(topics), tag: '잡담', title: '기말 끝나고 뭐 할래요?', body: '골라 주세요', poll: { options: ['잠', '게임', '여행'], days: 3 } })
+  if (poll.data?.id) await pool(some(60).filter((p) => p !== pollBy), 20, (p) => call(p, 'POST', `/api/posts/${poll.data.id}/vote`, { choice: rnd(3) }))
+  await pool(some(40), 20, async (p) => {
+    await call(p, 'POST', '/api/answers', { body: pick(['시험 끝나면 늦잠!', '떡볶이요', '여행 가고 싶어요']) })
+    const mine = (await call(p, 'GET', '/api/me/answers')).data?.list?.[0]
+    if (mine?.id && chance(0.3)) await call(p, 'DELETE', `/api/answers/${mine.id}`)
+    if (chance(0.3)) await call(p, 'POST', '/api/questions/suggest', { text: pick(['가장 좋아하는 급식 반찬은?', '요즘 듣는 노래는?', '시험 끝나고 제일 하고 싶은 것은?']) })
+    for (const path of ['/api/questions/open', '/api/topics', '/api/me/comments', '/api/me/stats', '/api/me/accepted', '/api/me/reports', '/api/me/events', '/api/me/month', '/api/me/keywords', '/api/me/reflections', '/api/me/vocab', '/api/me/timetable', '/api/me/subject-goals', '/api/me/todo-rules', '/api/staff', '/api/seasons', '/api/boards', '/api/status', '/api/faq', '/api/notices', '/api/edu/tracks', '/api/study/stats', '/api/blocks']) if (chance(0.5)) await call(p, 'GET', path)
+    await call(p, 'POST', '/api/prof/check', { text: chance(0.3) ? pick(PROF_TXT) : pick(BODIES) })
+  })
+  await pool(some(10), 10, async (p) => {
+    const other = pick(people.filter((x) => x !== p))
+    await call(p, 'POST', '/api/block', { userId: other.id })
+    await call(p, 'GET', '/api/blocks')
+    if (chance(0.5)) await call(p, 'DELETE', `/api/block/${other.id}`)
+  })
+  // c) 공부방: 시작 → 응원 → 채팅 지우기 → 멈추기 · 하루 기록 지우기 · 비공개 방(코드 바꾸기 · 시간 정하기 · 들어가기 · 나가기 · 닫기) · 운영진이 방 닫기
+  const st = some(20)
+  for (const p of st) await call(p, 'POST', '/api/study/start', { subject: pick(SUBJ), room: 'all' })
+  await pool(st, 10, async (p, k) => {
+    await call(p, 'POST', '/api/study/cheer', { room: 'all', to: st[(k + 1) % st.length].id, kind: pick(['힘내요', '같이 해요', '대단해요', '쉬엄쉬엄']) })
+    await call(p, 'POST', '/api/study/chat', { on: true })
+    const c = await call(p, 'POST', '/api/study/room/all/chat', { body: '잠깐 쉬었다 올게요' })
+    if (c.data?.id && chance(0.5)) await call(p, 'DELETE', `/api/study/chat/${c.data.id}`)
+  })
+  for (const p of st.slice(0, 10)) await call(p, 'POST', '/api/study/stop', {})
+  for (const p of st.slice(10)) p.studying = 'all'
+  for (const p of st.slice(0, 3)) await call(p, 'POST', '/api/study/clear', { day: kstDay(-1) })
+  const [host, ...roomies] = some(4, fresh)
+  const pr = await call(host, 'POST', '/api/study/rooms', { name: '구석구석 비공개 방', intro: '셋이 모이면 채팅이 열려요', private: true })
+  if (pr.data?.id) {
+    const rid = String(pr.data.id).slice(1)
+    const code = (await call(host, 'POST', `/api/study/rooms/${rid}/code`, {})).data?.code || pr.data.code
+    await call(host, 'POST', `/api/study/rooms/${rid}/time`, { at: `${kstDay(1)}T19:00` })
+    for (const g of roomies) await call(g, 'POST', '/api/study/rooms/join', { code })
+    await call(roomies[0], 'POST', `/api/study/rooms/${rid}/leave`, {})
+    await call(host, 'POST', `/api/study/rooms/${rid}/close`, {})
+  }
+  const pub = await call(some(1, fresh.filter((x) => x !== host && !roomies.includes(x)))[0], 'POST', '/api/study/rooms', { name: '같이 공부해요 방', intro: '아무나 와요', private: false })
+  if (pub.data?.id) opRec('운영진이 회원 방 닫기', await call(s1, 'POST', `/api/admin/rooms/${String(pub.data.id).slice(1)}/close`, { reason: '방 소개가 이용 규칙에 맞지 않아요' }))
+  // d) 나만 보는 도구: 할 일(끝 · 옮기기 · 지우기) · D-day 시험 범위 · 하루 목표 · 과제 · 단어 · 반복 할 일 · 하루 끝 한 줄 · 에듀 기록 · 소속 보이기
+  await pool(some(40), 20, async (p) => {
+    const td = (await call(p, 'POST', '/api/todos', { text: '영어 단어 30개', subject: '영어' })).data?.todos?.at?.(-1)
+    if (td) {
+      await call(p, 'POST', `/api/todos/${td.id}/toggle`, {})
+      await call(p, 'POST', `/api/todos/${td.id}/move`, { day: kstDay(2) })
+      if (chance(0.5)) await call(p, 'DELETE', `/api/todos/${td.id}`)
+    }
+    await call(p, 'POST', '/api/ddays', { title: '기말고사', day: kstDay(12) })
+    const dd = (await call(p, 'GET', '/api/exam')).data?.ddays?.[0]
+    if (dd) {
+      const it = (await call(p, 'POST', `/api/exam/${dd.id}/items`, { text: '2단원 방정식', subject: '수학' })).data?.ddays?.find((x) => x.id === dd.id)?.items?.at?.(-1)
+      if (it) {
+        await call(p, 'POST', `/api/exam/items/${it.id}/toggle`, {})
+        if (chance(0.5)) await call(p, 'DELETE', `/api/exam/items/${it.id}`)
+      }
+      if (chance(0.3)) await call(p, 'DELETE', `/api/ddays/${dd.id}`)
+    }
+    await call(p, 'POST', '/api/me/goal', { day: pick([60, 120, 180, 240]) })
+    const tk = (await call(p, 'POST', '/api/me/tasks', { title: '수행평가 발표 자료', subject: '사회', due: kstDay(4) })).data?.list?.[0]
+    if (tk) {
+      await call(p, 'POST', `/api/me/tasks/${tk.id}/toggle`, {})
+      if (chance(0.4)) await call(p, 'DELETE', `/api/me/tasks/${tk.id}`)
+    }
+    const vc = (await call(p, 'POST', '/api/me/vocab', { word: pick(['abandon', 'benefit', 'consider', 'determine']), meaning: pick(['버리다', '이익', '생각하다', '결정하다']) })).data?.list?.[0]
+    if (vc) {
+      await call(p, 'POST', `/api/me/vocab/${vc.id}/known`, {})
+      if (chance(0.3)) await call(p, 'DELETE', `/api/me/vocab/${vc.id}`)
+    }
+    const rule = (await call(p, 'POST', '/api/me/todo-rules', { text: '영어 단어 30개', subject: '영어', days: [rnd(7), rnd(7)] })).data?.list?.[0]
+    await call(p, 'POST', '/api/me/todo-rules/fill', {})
+    if (rule && chance(0.4)) await call(p, 'DELETE', `/api/me/todo-rules/${rule.id}`)
+    await call(p, 'POST', '/api/me/reflections', { text: '오늘도 조금 해냈다', mood: pick(MOODS) })
+    if (chance(0.3)) await call(p, 'DELETE', `/api/me/reflections/${kstDay(0)}`)
+    if (chance(0.3)) {
+      await call(p, 'POST', '/api/me/edu-sync', { data: { edu: { 1: { read: [1, 2] } } } })
+      await call(p, 'GET', '/api/me/edu-sync')
+      if (chance(0.5)) await call(p, 'DELETE', '/api/me/edu-sync')
+    }
+  })
+  for (const p of people.filter((x) => x.i % 25 === 0).slice(0, 6)) {
+    await call(p, 'POST', '/api/me/org/show', { shown: chance(0.5) })
+    if (chance(0.4)) await call(p, 'DELETE', '/api/me/org')
+  }
+  // e) 모임: 잠긴 모임 들여보내기 · 일정 갈게요 · 할 일 맡기 · 끝 · 지우기 · 일정 지우기 · 모임 나가기
+  const leaderOf = new Map(S.meets.map((m) => [m.id, m]))
+  await pool(S.meets.slice(0, 30), 10, async (m) => {
+    const L = m.leader
+    const v = await call(L, 'GET', `/api/meets/${m.id}`)
+    for (const w of (v.data?.waiting || []).slice(0, 3)) await call(L, 'POST', `/api/meets/${m.id}/manage`, { action: 'approve', userId: w.id })
+    const ev = await call(L, 'POST', `/api/meets/${m.id}/events`, { title: '오답 풀이 같이 하기', day: kstDay(3), time: '20:00' })
+    const eid = ev.data?.id || (await call(L, 'GET', `/api/meets/${m.id}`)).data?.events?.at?.(-1)?.id
+    const td = await call(L, 'POST', `/api/meets/${m.id}/todos`, { text: '단어 시험지 만들기' })
+    const tid = td.data?.id || td.data?.todos?.at?.(-1)?.id || td.data?.list?.at?.(-1)?.id
+    const mates = people.filter((p) => p.meets?.includes(m.id)).slice(0, 3)
+    for (const p of mates) {
+      if (eid) await call(p, 'POST', `/api/meets/${m.id}/events/${eid}/att`, {})
+      await call(p, 'GET', `/api/meets/${m.id}/extra`)
+    }
+    if (tid && mates[0]) {
+      await call(mates[0], 'POST', `/api/meets/${m.id}/todos/${tid}/mine`, {})
+      await call(mates[0], 'POST', `/api/meets/${m.id}/todos/${tid}/toggle`, {})
+    }
+    if (tid && chance(0.4)) await call(L, 'DELETE', `/api/meets/${m.id}/todos/${tid}`)
+    if (eid && chance(0.3)) await call(L, 'DELETE', `/api/meets/${m.id}/events/${eid}`)
+    if (mates[2] && chance(0.5)) await call(mates[2], 'POST', `/api/meets/${m.id}/leave`, {})
+  })
+  void leaderOf
+  // f) 사진: 사진 올리기 켜기 → 회원이 사진 · 작은 판을 올려 글에 붙여요 → 운영진이 하나 잠가요
+  opRec('켜고 끄기 (사진 올리기)', await call(owner, 'POST', '/api/admin/toggle', { key: 'uploads', on: true }))
+  const shots = []
+  await pool(some(10), 5, async (p) => {
+    const up = await call(p, 'POST', '/api/media', JPG)
+    if (!up.data?.id) return
+    await call(p, 'POST', `/api/media/${up.data.id}/thumb`, JPG)
+    const r = await post(p, { topic: pick(topics), tag: '인증', title: '오늘 공부 인증', body: '책상 사진 올려요', images: [up.data.id], imageAlts: { [up.data.id]: '책상 위 문제집' } })
+    if (r.data?.id) shots.push(up.data.id)
+  })
+  if (shots[0]) opRec('사진 잠그기', await call(s2, 'POST', `/api/admin/media/${shots[0]}/lock`, {}))
+  // g) 손님: 글 · 댓글 · 고치기 · 지워 달라기 → 운영진이 도배 손님 IP 막기
+  const gs = Array.from({ length: 8 }, (_, i) => guest(60_000 + i))
+  let gcm = null
+  await pool(gs, 8, async (g, k) => {
+    const gp = await call(g, 'POST', '/api/guest/posts', { topic: pick(topics), title: '손님이 묻는 것', body: '가입 안 해도 글 쓸 수 있나요?', password: '1234', age: true })
+    if (!gp.data?.id) return
+    const gc = await call(g, 'POST', '/api/guest/comments', { postId: gp.data.id, body: '제가 쓴 글이에요', password: '5678', age: true })
+    if (gc.data?.id) gcm = gc.data.id
+    await call(g, 'PUT', `/api/guest/posts/${gp.data.id}`, { password: '1234', topic: pick(topics), title: '손님이 묻는 것 (고침)', body: '고쳤어요' })
+    if (k % 3 === 0) await call(g, 'POST', '/api/guest/delete', { type: 'post', id: gp.data.id, password: '1234' })
+  })
+  if (gcm) opRec('손님 IP 막기', await call(s3, 'POST', '/api/admin/ipban', { type: 'comment', id: gcm, days: 1, reason: '도배' }))
+  // h) 강의자: 신청 다 받아 주기 → 강의 · 차시 만들기 → 수강생 질문 → 답 · 지우기 · 실명 보이기 · 대시보드 → 하나는 거두기
+  const apps = (await call(owner, 'GET', '/api/admin/edu')).data?.apps || []
+  for (const a of apps) opRec('강의자 인정', await call(owner, 'POST', `/api/admin/edu/apps/${a.id}`, { ok: true }))
+  const lecs = []
+  for (const p of people.slice(0, 12)) if ((await call(p, 'GET', '/api/me')).data?.me?.lecturer) lecs.push(p)
+  for (const [k, L] of lecs.slice(0, 4).entries()) {
+    const cr = await call(L, 'POST', '/api/courses', { title: `${pick(['분수', '영어 문법', '파이썬', '그림'])} 처음 배우기`, subject: pick(['수학', '영어', '코딩', '기타']), level: '처음 해 보는 사람' })
+    if (!cr.data?.id) continue
+    const ls = await call(L, 'POST', '/api/lessons', { courseId: cr.data.id, title: '1강 시작하기', blocks: [{ t: 'text', text: '처음 배우는 사람도 따라 할 수 있게 하나씩 설명해요.' }], open: true })
+    await call(L, 'GET', `/api/courses/${cr.data.id}/edit`)
+    await call(L, 'GET', '/api/edu/dash')
+    await call(pick(people), 'GET', `/api/courses/${cr.data.id}`)
+    await call(pick(people), 'GET', `/api/edu/teacher/${L.id}`)
+    if (ls.data?.id) {
+      S.lessons.push(ls.data.id)
+      const asker = pick(people.slice(20))
+      const lq = await call(asker, 'POST', `/api/lessons/${ls.data.id}/questions`, { body: '예제 2번이 왜 그렇게 되는지 모르겠어요' })
+      if (lq.data?.id) {
+        await call(L, 'POST', `/api/lqs/${lq.data.id}/reply`, { body: '분모를 먼저 같게 만들어서 그래요' })
+        if (k === 0) await call(asker, 'DELETE', `/api/lqs/${lq.data.id}`)
+      }
+      if (k === 1) await call(L, 'DELETE', `/api/lessons/${ls.data.id}`)
+    }
+    if (k === 2) await call(L, 'DELETE', `/api/courses/${cr.data.id}`)
+    await call(L, 'POST', '/api/lecturer/name', { on: true })
+  }
+  if (lecs[3]) opRec('강의자 인정 거두기', await call(s1, 'POST', '/api/admin/edu/revoke', { userId: lecs[3].id, reason: '강의 안내를 지키지 않았어요' }))
+  opRec('강의 질문 켜기', await call(owner, 'POST', '/api/admin/edu/questions', { on: true }))
+  // i) 운영진 열 명이 운영실 구석구석: 신고 대상 보기 · 숨기기 · 되돌리기 · 문제 없음 · 걸린 글 괜찮음 · 운영진에게만 보낸 글 끝내기 · 도움 연결 ·
+  //    쉬게 하기 요청 → 취소 · 풀기 · 메모 · 이름표 다시 뽑기 · 낱말 규칙 · IP 보기(요청 → 다른 운영진 확인 → 보기) · 고정 · 다시 봐 달라 받기 · 소속 끄기 · 질문 예약 ·
+  //    공부 소리 목록 · 공지 고치기 · 지우기 · 문서 주소 · 백업 내려받기 · 욕설 사전 · 게시판 · 점검 안내 · 처리 문구 · 코스 · 질문 묶음 · 실시간 · 위험 신호 · 비상 스위치
+  const victims = some(12)
+  const vp = []
+  for (const v of victims.slice(0, 6)) {
+    const r = await post(v, { topic: pick(topics), tag: '잡담', title: '오늘 있었던 일', body: '그냥 적어 봐요' })
+    if (r.data?.id) vp.push({ id: r.data.id, by: v })
+  }
+  for (const [k, x] of vp.entries()) {
+    const op = staff[k % staff.length]
+    await call(op, 'GET', `/api/admin/target/post/${x.id}`)
+    opRec('숨기기', await call(op, 'POST', '/api/admin/hide', { type: 'post', id: x.id, reason: '이용 규칙 위반' }))
+    if (k % 3 === 0) opRec('되돌리기', await call(staff[(k + 1) % staff.length], 'POST', '/api/admin/restore', { type: 'post', id: x.id, reason: '다시 보니 괜찮아요' }))
+    else if (k % 3 === 1) opRec('문제 없음', await call(staff[(k + 1) % staff.length], 'POST', '/api/admin/dismiss', { type: 'post', id: x.id }))
+    else await call(x.by, 'POST', '/api/appeals', { type: 'post', id: x.id, body: '공부 이야기라 다시 봐 주세요' })
+  }
+  for (const a of ((await call(s2, 'GET', '/api/admin/appeals')).data?.list || []).filter((x) => x.status === 'open').slice(0, 3)) opRec('다시 봐 달라 받기', await call(s2, 'POST', `/api/admin/appeals/${a.id}`, { ok: chance(0.5) }))
+  opRec('걸린 글 괜찮음', await call(s3, 'POST', '/api/admin/flag-ok', { id: pick(S.posts) }))
+  await post(victims[6], { topic: '#고민', title: '운영진에게만', body: '조용히 말하고 싶어요', mode: 'staff' })
+  const msg = (await call(s4, 'GET', '/api/admin/messages')).data?.list?.[0]
+  if (msg) opRec('운영진에게만 온 글 끝내기', await call(s4, 'POST', `/api/admin/messages/${msg.id}/done`, {}))
+  opRec('도움 연결', await call(s1, 'POST', '/api/admin/help', { userId: victims[7].id }))
+  const ac = await call(s2, 'POST', '/api/admin/actions', { userId: victims[8].id, kind: 'suspend', days: 1, reason: '도배' })
+  if (ac.data?.id) opRec('쉬게 하기 요청 취소', await call(s2, 'POST', `/api/admin/actions/${ac.data.id}/cancel`, {}))
+  const ac2 = await call(s3, 'POST', '/api/admin/actions', { userId: victims[9].id, kind: 'suspend', days: 1, reason: '도배' })
+  if (ac2.data?.id) {
+    await call(s4, 'POST', `/api/admin/actions/${ac2.data.id}/confirm`, {})
+    opRec('쉬게 한 것 풀기', await call(owner, 'POST', '/api/admin/lift', { userId: victims[9].id }))
+  }
+  const nn = await call(s1, 'POST', `/api/admin/members/${victims[10].id}/notes`, { text: '응원 스티커를 자주 보냄 · 지켜보기' })
+  const nid = nn.data?.id || (await call(owner, 'GET', `/api/admin/members/${victims[10].id}`)).data?.notes?.[0]?.id
+  await call(s2, 'GET', `/api/admin/members/${victims[10].id}/facts`)
+  if (nid) opRec('운영진 메모 지우기', await call(owner, 'DELETE', `/api/admin/staff-notes/${nid}`))
+  opRec('이름표 다시 뽑기', await call(s3, 'POST', `/api/admin/members/${victims[11].id}/rename`, {}))
+  opRec('운영진 OTP 지우기', await call(owner, 'POST', `/api/admin/members/${s4.id || s1.id}/2fa`, {}))
+  const gr = await call(owner, 'GET', '/api/admin/groom')
+  opRec('낱말 규칙 고치기', await call(owner, 'POST', '/api/admin/groom', { off: [], extra: ['번호 줘', '사진 교환'] }))
+  await call(owner, 'POST', '/api/admin/groom/test', { text: '너 몇 살이야? 번호 줘' })
+  void gr
+  await call(owner, 'GET', '/api/admin/2fa')
+  await call(s1, 'GET', '/api/admin/law')
+  const ip = await call(s1, 'POST', '/api/admin/ip', { type: 'post', id: pick(S.posts), reason: '같은 사람이 도배하는지 확인' })
+  if (ip.data?.id) {
+    opRec('IP 보기 확인 (다른 운영진)', await call(s2, 'POST', `/api/admin/ip/${ip.data.id}/approve`, {}))
+    opRec('IP 보기', await call(s1, 'GET', `/api/admin/ip/${ip.data.id}`))
+  }
+  const pin = pick(S.posts)
+  opRec('공지 고정', await call(s4, 'POST', '/api/admin/pin', { id: pin, on: true }))
+  await call(s4, 'POST', '/api/admin/pin', { id: pin, on: false })
+  const org = (await call(owner, 'GET', '/api/admin/orgs')).data?.list?.[0]
+  if (org) {
+    opRec('소속 끄기', await call(owner, 'POST', `/api/admin/orgs/${org.id}`, { active: false }))
+    await call(owner, 'POST', `/api/admin/orgs/${org.id}`, { active: true })
+  }
+  const aq = await call(owner, 'GET', '/api/admin/questions')
+  const sg = aq.data?.suggestions?.[0]
+  if (sg) opRec('제안 질문 예약', await call(owner, 'POST', `/api/admin/questions/suggest/${sg.id}`, { action: 'day', day: kstDay(2) }))
+  opRec('오늘의 질문 정하기', await call(owner, 'POST', '/api/admin/questions', { day: kstDay(3), text: '이번 주에 제일 뿌듯했던 일은?' }))
+  opRec('공부 소리 목록', await call(owner, 'POST', '/api/admin/ytlist', { text: 'https://www.youtube.com/watch?v=rFZHOHl-L8A | 로파이 | Lofi Girl\nhttps://youtu.be/N0snMcR6aaA | 피아노 | Lofi Girl' }))
+  const nt = await call(owner, 'POST', '/api/admin/notice', { title: '구석구석 공지', text: '고쳐 볼 공지예요', body: '본문', popup: false })
+  const notices = (await call(owner, 'GET', '/api/admin/notices')).data?.list || []
+  const ntId = nt.data?.id || notices[0]?.id
+  if (ntId) {
+    opRec('공지 고치기', await call(owner, 'PUT', `/api/admin/notice/${ntId}`, { title: '구석구석 공지 (고침)', text: '고친 공지예요', body: '고친 본문', popup: false }))
+    opRec('공지 하나 지우기', await call(owner, 'DELETE', `/api/admin/notice/${ntId}`))
+  }
+  opRec('문서 주소 (비우기)', await call(owner, 'POST', '/api/admin/docs', { terms: '', privacy: '' }))
+  const bk = await call(owner, 'POST', '/api/admin/backup', {})
+  const bname = bk.data?.name || (await call(owner, 'GET', '/api/admin/system')).data?.backups?.[0]?.name
+  if (bname) opRec('백업 내려받기', await call(owner, 'GET', `/api/admin/backups/${encodeURIComponent(bname)}`))
+  await call(owner, 'GET', '/api/admin/prof')
+  opRec('욕설 사전 고치기', await call(owner, 'POST', '/api/admin/prof', { on: true, extra: ['바보멍청이'], skip: [] }))
+  await call(owner, 'POST', '/api/admin/prof/test', { text: '바보멍청이 그리고 씨발' })
+  await call(s1, 'POST', '/api/admin/prof/lab', { text: '아 존나 어렵다\n시험 범위 개많네\n오늘 날씨 좋다' })
+  const pq = ((await call(s2, 'GET', '/api/admin/prof/queue')).data?.list || []).slice(0, 4)
+  if (pq.length > 1) {
+    opRec('사전이 가려 둔 것 넘기기', await call(s2, 'POST', '/api/admin/prof/pass', { items: pq.slice(0, 2).map((x) => ({ type: x.type, id: x.id })) }))
+    opRec('사전이 가려 둔 것 숨기기', await call(s2, 'POST', '/api/admin/prof/hide', { items: pq.slice(2).map((x) => ({ type: x.type, id: x.id })), reason: '욕설이나 심한 말이 있어요' }))
+  }
+  const bds = (await call(owner, 'GET', '/api/admin/boards')).data?.list || []
+  if (bds[0]) opRec('게시판 끝 날짜', await call(owner, 'POST', `/api/admin/boards/${bds[0].id}`, { action: 'until', until: `${kstDay(20)}T23:00` }))
+  const stx = await call(owner, 'POST', '/api/admin/status', { kind: 'plan', text: '서버 점검으로 잠시 멈춰요' })
+  const sid = stx.data?.id || (await call(pick(people), 'GET', '/api/status')).data?.list?.[0]?.id
+  if (sid) opRec('점검 안내 내리기', await call(owner, 'DELETE', `/api/admin/status/${sid}`))
+  await call(owner, 'GET', '/api/admin/presets')
+  opRec('처리 문구', await call(owner, 'POST', '/api/admin/presets', { reasons: ['광고 · 도배', '욕설 · 비하'], templates: [{ name: '시험 공지', title: '시험 기간', text: '시험 기간이에요', body: '응원해요' }] }))
+  const cids = ((await call(owner, 'GET', '/api/edu')).data?.courses || []).map((c) => c.id).slice(0, 3)
+  opRec('코스 묶기', await call(owner, 'POST', '/api/admin/tracks', { list: [{ name: '처음 코딩', intro: '처음 배우는 사람 코스', ids: cids }] }))
+  await call(owner, 'GET', '/api/admin/qpacks')
+  opRec('질문 묶음', await call(owner, 'POST', '/api/admin/qpacks', { list: [{ name: '시험 기간', list: ['오늘 공부한 과목은?', '내일 목표는?'] }] }))
+  await pool(staff, staff.length, async (op) => {
+    await call(op, 'GET', '/api/admin/live')
+    await call(op, 'GET', '/api/admin/risk')
+  })
+  // 비상 스위치: 가입만 15분 멈췄다가 바로 풀어요 (몰림 단계 앞)
+  opRec('비상 스위치 (가입 멈춤)', await call(owner, 'POST', '/api/admin/pause', { kind: 'signup', minutes: 15, reason: '점검' }))
+  opRec('비상 스위치 풀기', await call(owner, 'POST', '/api/admin/pause', { kind: 'signup', minutes: 0 }))
+  // 시즌 끝내기 · 공지 모두 내리기 → 다시 열기 (화면 점검이 시즌 · 공지 있는 모습을 보게)
+  opRec('시즌 끝내기', await call(owner, 'DELETE', '/api/admin/season'))
+  opRec('공지 모두 내리기', await call(owner, 'DELETE', '/api/admin/notice'))
+  await call(owner, 'POST', '/api/admin/season', { name: '겨울 시즌', until: kstDay(20), goal: 60000 })
+  await call(owner, 'POST', '/api/admin/notice', { title: '겨울 시즌 시작', text: '겨울 시즌이 시작됐어요', body: '공부방에서 공부한 시간이 모두의 목표에 쌓여요.', popup: true })
+}
+
 // ════════ 4) 동시 접속 몰림 ════════
 let vuOn = false
 async function memberVU(p, until) {
@@ -720,7 +1065,7 @@ async function uiPhase(owner, heavy, hotPost, sample) {
 // ════════ 차례대로 ════════
 const T0 = Date.now()
 try {
-  console.log(`부하 시험: 회원 ${M}명 · 손님 ${G}명 · 운영진 4명 · 동시 접속 ${STEPS.join(' → ')} · 단계마다 ${HOLD / 1000}초 · 미리 채울 날 ${HIST}일`)
+  console.log(`부하 시험: 회원 ${M}명 · 손님 ${G}명 · 운영진 ${STAFF_N + 1}명 · 동시 접속 ${STEPS.join(' → ')} · 단계마다 ${HOLD / 1000}초 · 미리 채울 날 ${HIST}일`)
   phase('서버 켜기 (빈 자료)')
   R.boot.empty = await boot()
   endPhase()
@@ -737,11 +1082,11 @@ try {
   R.sign.seconds = (Date.now() - tSign) / 1000
   const joined = people.filter((p) => p.id)
   console.log(`  가입 ${R.sign.ok}/${M} · ${R.sign.seconds.toFixed(1)}초 · 이름표 겹쳐 다시 뽑기 ${R.sign.taken} · ${R.sign.firstFull ? `이름표 바닥 ${JSON.stringify(R.sign.full)} (${R.sign.firstFull}번째부터)` : '이름표 바닥 없음'} · 실패 ${Object.keys(R.sign.fail).length ? JSON.stringify(R.sign.fail) : '없음'}`)
-  // 운영진 셋: 성인 회원 셋을 운영 책임자가 정해요 (한 명은 청소년 보호 담당) → 각자 2단계 확인
-  const staff = joined.filter((p) => p.age >= 20).slice(0, 3)
+  // 운영진 셋(--staff): 성인 회원을 운영 책임자가 정해요 (한 명은 청소년 보호 담당) → 각자 2단계 확인
+  const staff = joined.filter((p) => p.age >= 20).slice(0, Math.max(3, STAFF_N))
   for (const [k, s] of staff.entries()) {
     opRec('운영진 정하기', await call(owner, 'POST', `/api/admin/members/${s.id}/role`, { role: 'staff', guardian: k === 0 ? 1 : 0 }))
-    s.ip = `192.168.0.${11 + k}`
+    s.ip = `192.168.${1 + Math.floor(k / 200)}.${11 + (k % 200)}`
     s.ua = UA.pc
     await mfa(s)
   }
@@ -765,7 +1110,7 @@ try {
   S.posts.push(...hist.posts.slice(-3000))
 
   // 하루 활동 + 운영진 4명이 같이 일해요
-  phase('하루 활동 + 운영진 4명')
+  phase(`하루 활동 + 운영진 ${ops.length}명`)
   opsOn = true
   const opRuns = ops.map((op, k) => opLoop(op, k, crowd))
   const tAct = Date.now()
@@ -773,6 +1118,33 @@ try {
   R.activitySeconds = (Date.now() - tAct) / 1000
   console.log(`  하루 활동 ${R.activitySeconds.toFixed(0)}초 · 새 글 ${S.posts.length - hist.posts.slice(-3000).length} · 모임 ${S.meets.length} · 회원이 연 공부방 ${S.rooms.length - 2 + S.privRooms.length} · 공부 중 ${crowd.filter((p) => p.studying).length}명`)
   endPhase()
+
+  // 동네 (--town): 회원 · 손님 · 운영진이 계속 쓰는 동안 브라우저 점검을 이 서버에 붙여 돌려요 (BASE_URL) · 다 끝나면 아래 몰림 단계로
+  if (TOWN) {
+    phase('구석구석 (회원 · 손님 · 강의자 · 운영진)')
+    await corners(crowd, owner, staff)
+    endPhase()
+    const live = crowd.slice(0, LIVE)
+    phase(`동네 (회원 ${live.length} · 손님 100 · 운영진 ${ops.length} · 브라우저 점검 ${TOWN.length})`)
+    vuOn = true
+    const vus = Promise.all([...live.map((p) => memberVU(p, Date.now() + 6 * 3_600_000)), ...Array.from({ length: 100 }, (_, i) => guestVU(guest(i), Date.now() + 6 * 3_600_000))])
+    const outBase = ARG.out ? String(ARG.out).replace(/\.json$/, '') : join(tmpdir(), `moyeobom-town-${PORT}`)
+    R.town = await Promise.all(TOWN.map((cmd, k) => new Promise((done) => {
+      const t = Date.now()
+      const log = `${outBase}.${k + 1}.log`
+      const fd = openSync(log, 'w')
+      console.log(`  [${k + 1}] ${cmd} → ${log}`)
+      spawn(cmd, { shell: true, cwd: TEST, env: { ...process.env, BASE_URL: BASE }, stdio: ['ignore', fd, fd] }).on('exit', (code) => {
+        closeSync(fd)
+        const min = +((Date.now() - t) / 60000).toFixed(1)
+        console.log(`  [${k + 1}] ${code === 0 ? '통과' : `멈춤(${code})`} · ${min}분 · ${cmd}`)
+        done({ cmd, code, log, min })
+      })
+    })))
+    vuOn = false
+    await vus
+    endPhase()
+  }
 
   // 동시 접속 단계 (운영진은 계속 일해요)
   for (const n of STEPS) {
@@ -860,6 +1232,14 @@ try {
   R.db.backups = existsSync(join(DATA, 'backups')) ? readdirSync(join(DATA, 'backups')).length : 0
   const db = new DatabaseSync(join(DATA, 'moyeobom.db'), { readOnly: true })
   for (const t of ['users', 'sessions', 'posts', 'comments', 'reactions', 'answers', 'study', 'notes', 'chats', 'todos', 'reports', 'audit', 'meets', 'meet_members']) R.db[t] = db.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n
+  // 자료가 망가지지 않았는지 (12-04): SQLite 자체 검사 · 외래 키 · 가리키는 글/댓글이 없는 공감 · 신고 · 끝이 시작보다 이른 공부 기록 · 설정 이름
+  R.db.integrity = db.prepare('PRAGMA integrity_check').get().integrity_check
+  R.db.fkBad = db.prepare('PRAGMA foreign_key_check').all().length
+  const orphan = (t) => db.prepare(`SELECT COUNT(*) n FROM ${t} x WHERE (x.type = 'post' AND NOT EXISTS (SELECT 1 FROM posts WHERE id = x.target)) OR (x.type = 'comment' AND NOT EXISTS (SELECT 1 FROM comments WHERE id = x.target))`).get().n
+  R.db.orphanReactions = orphan('reactions')
+  R.db.orphanReports = orphan('reports')
+  R.db.studyBackwards = db.prepare('SELECT COUNT(*) n FROM study WHERE ended_at IS NOT NULL AND ended_at < started_at').get().n
+  R.db.settingKeys = db.prepare('SELECT k FROM settings ORDER BY k').all().map((r) => r.k).join(' ')
   db.close()
   R.boot.big = await boot()
   console.log(`  자료 ${R.db.mb}MB · 다시 켜기 ${R.boot.big}ms (빈 자료 ${R.boot.empty}ms)`)
@@ -884,7 +1264,7 @@ for (const [name, P] of PH) {
   const fiveXX = bad.filter(([c]) => /^5/.test(c) || c === 'timeout' || c === 'conn').reduce((s, [, k]) => s + k, 0)
   const cpu = P.use.map((u) => u.cpu)
   const rss = P.use.map((u) => u.rss)
-  const row = { name, n: P.n, rps: +(P.n / sec).toFixed(1), p50: r0(pct(P.ms, 0.5)), p95: r0(pct(P.ms, 0.95)), p99: r0(pct(P.ms, 0.99)), max: r0(Math.max(0, ...P.ms)), lagP95: r0(pct(P.lag, 0.95)), lagMax: r0(Math.max(0, ...P.lag)), cpuAvg: r0(cpu.reduce((a, b) => a + b, 0) / Math.max(1, cpu.length)), cpuMax: r0(Math.max(0, ...cpu)), rssMax: r0(Math.max(0, ...rss)), fiveXX, codes: Object.fromEntries(bad) }
+  const row = { name, n: P.n, rps: +(P.n / sec).toFixed(1), p50: r0(pct(P.ms, 0.5)), p95: r0(pct(P.ms, 0.95)), p99: r0(pct(P.ms, 0.99)), max: r0(top(P.ms)), lagP95: r0(pct(P.lag, 0.95)), lagMax: r0(top(P.lag)), cpuAvg: r0(cpu.reduce((a, b) => a + b, 0) / Math.max(1, cpu.length)), cpuMax: r0(top(cpu)), rssMax: r0(top(rss)), fiveXX, codes: Object.fromEntries(bad) }
   R.phases.push(row)
   console.log(`■ ${name}: 요청 ${row.n} · 초당 ${row.rps} · p50 ${fmt(row.p50)} · p95 ${fmt(row.p95)} · p99 ${fmt(row.p99)} · 가장 느림 ${fmt(row.max)} · 서버 멈칫(healthz) p95 ${fmt(row.lagP95)} · 최대 ${fmt(row.lagMax)} · CPU 평균 ${row.cpuAvg}% 최대 ${row.cpuMax}% · 메모리 최대 ${row.rssMax}MB${bad.length ? ` · 오류 ${bad.map(([c, k]) => `${c}×${k}`).join(' ')}` : ''}`)
 }
@@ -893,21 +1273,25 @@ const all = new Map()
 for (const [, P] of PH) for (const [k, r] of P.routes) {
   const a = all.get(k) || { n: 0, ms: [], bytes: 0, maxBytes: 0, codes: {} }
   a.n += r.n
-  a.ms.push(...r.ms)
+  for (const x of r.ms) a.ms.push(x)
   a.bytes += r.bytes
   a.maxBytes = Math.max(a.maxBytes, r.maxBytes)
   for (const [c, x] of Object.entries(r.codes)) bump(a.codes, c, x)
   all.set(k, a)
 }
-R.routes = [...all].map(([k, a]) => ({ route: k, n: a.n, p50: r0(pct(a.ms, 0.5)), p95: r0(pct(a.ms, 0.95)), max: r0(Math.max(...a.ms)), avgKB: +(a.bytes / a.n / 1024).toFixed(1), maxKB: +(a.maxBytes / 1024).toFixed(1), codes: a.codes }))
+R.routes = [...all].map(([k, a]) => ({ route: k, n: a.n, p50: r0(pct(a.ms, 0.5)), p95: r0(pct(a.ms, 0.95)), max: r0(top(a.ms)), avgKB: +(a.bytes / a.n / 1024).toFixed(1), maxKB: +(a.maxBytes / 1024).toFixed(1), codes: a.codes }))
 console.log('\n■ 느린 길 (p95 · 10번 넘게 부른 것)')
 for (const r of R.routes.filter((x) => x.n >= 10).sort((a, b) => b.p95 - a.p95).slice(0, 25)) console.log(`  ${r.route.padEnd(44)} ${String(r.n).padStart(6)}번 · p50 ${fmt(r.p50).padStart(6)} · p95 ${fmt(r.p95).padStart(6)} · 최대 ${fmt(r.max).padStart(6)} · 평균 ${r.avgKB}KB`)
 console.log('\n■ 큰 응답 (가장 큰 것)')
 for (const r of [...R.routes].sort((a, b) => b.maxKB - a.maxKB).slice(0, 12)) console.log(`  ${r.route.padEnd(44)} 최대 ${r.maxKB}KB · 평균 ${r.avgKB}KB`)
 console.log('\n■ 오류 · 막힘 (2xx · 3xx 가 아닌 것)')
 for (const r of R.routes.filter((x) => Object.keys(x.codes).some((c) => !/^[23]/.test(c))).sort((a, b) => b.n - a.n)) console.log(`  ${r.route.padEnd(44)} ${Object.entries(r.codes).filter(([c]) => !/^[23]/.test(c)).map(([c, k]) => `${c}×${k}`).join(' ')}  (모두 ${r.n}번)`)
+// 구석구석 썼는지: 서버에 있는 길 중 이 시험이 한 번도 부르지 않은 것 (브라우저 점검이 부른 것은 따로 세지 않아요)
+const ROUTES = [join(TEST, 'server.mjs'), ...readdirSync(join(TEST, 'lib')).filter((f) => f.endsWith('.mjs')).map((f) => join(TEST, 'lib', f))].flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\bon\('(GET|POST|PUT|DELETE)', '(\/api\/[^']+)'/g)].map((m) => `${m[1]} ${m[2]}`))
+R.unused = ROUTES.filter((r) => !R.routes.some((x) => new RegExp(`^${r.replace(/:[a-zA-Z]+/g, '[^/]+')}$`).test(x.route)))
+console.log(`\n■ 안 부른 길 ${R.unused.length}/${ROUTES.length}: ${R.unused.join(' · ')}`)
 console.log('\n■ 운영진이 한 일')
-for (const [k, o] of Object.entries(R.ops)) console.log(`  ${k}: ${o.ok}/${o.n} 성공 · 가장 느림 ${fmt(Math.max(...o.ms))}${o.ok < o.n ? ` · ${JSON.stringify(o.codes)}` : ''}`)
+for (const [k, o] of Object.entries(R.ops)) console.log(`  ${k}: ${o.ok}/${o.n} 성공 · 가장 느림 ${fmt(top(o.ms))}${o.ok < o.n ? ` · ${JSON.stringify(o.codes)}` : ''}`)
 console.log(`\n■ 서버 쪽 오류 기록(500): ${srvErrors}건`)
 if (srvErrors) console.log(srvLog.split('\n').filter((l) => l.includes('[모여봄]')).slice(-8).join('\n'))
 console.log(`■ 가입: ${JSON.stringify(R.sign)}`)

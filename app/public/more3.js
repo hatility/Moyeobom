@@ -3,6 +3,9 @@
 /* global ic */
 import { esc, LS, api, POST, S, isStaff, W, today, dayLabel, when, hm, PILL, KPI, SUBJ, toast, render, reload, ACT } from './app.js' // 서로 불러오는 사이라 맨 위에서 바로 쓰면 안 돼요 (함수 안에서만)
 import * as SND from './sound.js' // 공부할 때 소리 (잔잔한 소리 · 유튜브 플리)
+// 유튜브 칸을 화면 안으로: 칸 높이(--ytslot-h)는 sound.js 의 ResizeObserver 가 다음 그리기 전에 채워요.
+// 켠 바로 그때만 맞추면 칸이 다 늘어난 뒤 아래가 화면 밖으로 나갔어요(휴대폰 360 · 8px) — 두 프레임 뒤에 한 번 더 (12-04)
+const ytShow = () => { const go = () => document.querySelector('.ytslot')?.scrollIntoView({ block: 'nearest' }); go(); requestAnimationFrame(() => requestAnimationFrame(go)) }
 
 const top = (title, back = '', right = '') => `<div class="top"><a ${back ? `href="${back}"` : 'data-act="back"'} aria-label="뒤로">${ic('arrow-left')}</a><b class="h3">${title}</b><span class="sp"></span>${right}</div>`
 const LOCK = () => `<span class="lockc">${ic('lock')}나만 봐요</span>`
@@ -29,7 +32,7 @@ const SCREENS = {
         <section class="card"><div class="row"><b class="t f1">다가온 과제</b><a class="xs lnk" href="#/tasks">모두</a></div>${d.tasks.map((t) => `<div class="td"><span class="f1">${esc(t.title)}${subjDot(t.subject)}${t.memo ? `<span class="xs tmemo">${esc(t.memo)}</span>` : ''}</span><em class="dleft tn${t.left <= 1 ? ' hot' : ''}">${LEFT(t.left)}</em></div>`).join('') || '<div class="xs none">사흘 안에 마감인 과제가 없어요</div>'}</section>
       </div>
       ${d.events.length ? `<section class="card mt12"><b class="t">오늘 모임 일정</b>${d.events.map((e) => `<a class="rowv" href="#/meet/${e.meetId}"><span class="tn">${esc(e.time || '종일')}</span><span class="f1 ell">${esc(e.title)}</span><span class="xs ell">${esc(e.meet)}</span></a>`).join('')}</section>` : ''}
-      ${d.ddays.length ? `<div class="chips wrap mt12" style="margin-bottom:0">${d.ddays.map((x) => `<span class="chip">${esc(x.title)} <b class="tn">${x.left ? `D-${x.left}` : 'D-day'}</b></span>`).join('')}</div>` : ''}</div>` }
+      ${d.ddays.length ? `<div class="chips wrap mt12" style="margin-bottom:0">${d.ddays.map((x) => `<span class="chip">${esc(x.title)} <b class="tn">${x.left ? `D-${x.left}` : 'D‑day'}</b></span>`).join('')}</div>` : ''}</div>` }
   } },
   // 단어 시험: 단어장에서 뜻 고르기
   vocabtest: { title: '단어 시험', tab: '공부방', nav: '공부방', load: async () => { S.data.vocab = await api('/api/me/vocab'); S.vt = null }, view: () => {
@@ -60,7 +63,7 @@ const SCREENS = {
     return { html: `<div class="pad">${top('모임 달력', '#/meets')}
       <div class="tk2"><section class="card"><div class="lbl2" style="margin-top:0">다가오는 모임 일정 ${evs.length}</div>${evs.map((e) => { const head = e.day !== last ? `<div class="tld tn">${esc(dayLabel(e.day))}</div>` : ''; last = e.day; return `${head}<a class="rowv" href="#/meet/${e.meetId}"><span class="tn">${esc(e.time || '종일')}</span><span class="f1 ell">${esc(e.title)}</span><span class="xs ell">${esc(e.meet)}</span></a>` }).join('') || '<div class="xs none">다가오는 모임 일정이 없어요. 모임 대표가 일정을 올리면 여기에 모여요.</div>'}</section>
         <section class="card"><div class="lbl2" style="margin-top:0">${Number(a.ym.slice(5))}월</div><div class="mcal"><div class="calh">${W.map((w) => `<span>${w}</span>`).join('')}</div><div class="calb">${'<i class="no"></i>'.repeat(a.first)}${Array.from({ length: a.count }, (_, i) => { const iso = `${a.ym}-${String(i + 1).padStart(2, '0')}`; return `<span class="${iso === a.today ? 'now' : ''}${by[iso] ? ' has' : ''}"><b class="tn">${i + 1}</b>${by[iso] ? `<i>${by[iso]}</i>` : ''}</span>` }).join('')}</div></div></section></div>
-      <p class="xs mt8">D-day 와 함께 보려면 <a class="lnk" href="#/calendar">내 일정</a> · 내일 있는 일정은 '갈게요'를 누른 사람에게 하루 전에 알려 줘요</p></div>` }
+      <p class="xs mt8">D‑day 와 함께 보려면 <a class="lnk" href="#/calendar">내 일정</a> · 내일 있는 일정은 '갈게요'를 누른 사람에게 하루 전에 알려 줘요</p></div>` }
   } },
   // 강의 묶음: 차례로 듣는 길
   tracks: { title: '강의 묶음', tab: '에듀', nav: '에듀', load: async () => { S.data.trk = await api('/api/edu/tracks'); S.trSel = {} }, view: () => {
@@ -141,7 +144,7 @@ const ACTS = {
     S.sheet = null
     render()
     if (how === 'pip') return toast('작은 창에 띄웠어요 · 안 나오면 창에서 ▶ 를 눌러요', 'ok')
-    document.querySelector('.ytslot')?.scrollIntoView({ block: 'nearest' }) // 켤 때 플레이어가 화면 안에 있게 (유튜브: 안 보이는 채로 자동 재생 금지)
+    ytShow() // 켤 때 플레이어가 화면 안에 있게 (유튜브: 안 보이는 채로 자동 재생 금지)
     toast('유튜브를 켰어요 · 타이머 아래에 있어요', 'ok')
   },
   ytFold: () => SND.ytFold(), // 플레이어 제목 줄: 접으면 멈추고 펴면 다시 틀어요 (sound.js)
@@ -289,26 +292,31 @@ function boot() {
   addEventListener('ytchange', (e) => {
     render()
     if (e.detail === 'pipback') { // 작은 창을 닫으면(탭으로 돌아가기 · ✕) 타이머 아래 한 칸으로 옮겨 계속 들어요
-      document.querySelector('.ytslot')?.scrollIntoView({ block: 'nearest' })
+      ytShow()
       toast(SND.soundNow().fold ? '작은 창을 닫아서 타이머 아래로 옮겼어요 · 제목을 누르면 다시 나와요' : '작은 창을 닫아서 타이머 아래로 옮겼어요 · 끄려면 ✕', 'ok')
     }
     if (e.detail === 'dock') {
-      document.querySelector('.ytslot')?.scrollIntoView({ block: 'nearest' })
+      ytShow()
       toast('작은 창을 못 열어서 타이머 아래에 띄웠어요', 'ok')
     }
   })
   // 판(시트)이 열려 있는 동안 Tab 초점은 판 안에서만 돌아요 (판 뒤의 본문으로 빠져나가지 않게)
+  // 다음 칸은 늘 여기서 정해요: 끝에서만 잡으면, 사파리처럼 기본 설정에서 Tab 이 링크를 건너뛰는 브라우저는 판 안 남은 것이 링크뿐일 때 판 뒤 입력 칸으로 빠져나갔어요 (12-04)
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return
     const sheet = document.querySelector('#layer .sheet')
     if (!sheet) return
-    const list = [...sheet.querySelectorAll('a[href], a[data-act], a[data-sheet], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null)
-    if (!list.length) { e.preventDefault(); return sheet.focus() }
-    const first = list[0]
-    const last = list.at(-1)
-    const inside = sheet.contains(document.activeElement)
-    if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === sheet)) { e.preventDefault(); last.focus() }
-    else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus() }
+    const list = [...sheet.querySelectorAll('a[href], a[data-act], a[data-sheet], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter((el) => el.tabIndex >= 0 && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]'))
+    e.preventDefault()
+    const n = list.length
+    const step = e.shiftKey ? n - 1 : 1
+    const i = list.indexOf(document.activeElement) // 판 자체(처음 열 때)나 판 밖이면 -1 → Tab 은 첫 칸 · Shift+Tab 은 끝 칸
+    // 초점을 못 받는 것(주소도 tabindex 도 없는 a 등)이 끼어 있으면 건너뛰어요 — 거기서 멈추면 Tab 이 더 안 가요
+    for (let t = 0, j = i < 0 ? (e.shiftKey ? n - 1 : 0) : (i + step) % n; t < n; t++, j = (j + step) % n) {
+      list[j].focus()
+      if (document.activeElement === list[j]) return
+    }
+    sheet.focus()
   }, true)
   // 6자리를 다 넣으면 저절로 다음으로 · 글을 쓰는 동안 가려질 낱말 미리 알려 주기
   document.addEventListener('input', (e) => {
